@@ -12,11 +12,11 @@ importers:
         specifier: 2.31.0
         version: 2.31.0(@types/node@24.10.1)
       '@jfdevelops/cli':
-        specifier: 0.9.0
-        version: 0.9.0
+        specifier: 0.11.0
+        version: 0.11.0
       '@jfdevelops/skills':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.3.1
+        version: 0.3.1
       '@stylistic/eslint-plugin':
         specifier: 5.10.0
         version: 5.10.0(eslint@10.14.0(jiti@2.7.0))
@@ -1228,8 +1228,8 @@ packages:
       '@types/node':
         optional: true
 
-  '@jfdevelops/cli@0.9.0':
-    resolution: {integrity: sha512-K0nA0u3fC51SM0ob8hAEPBytZY3iTGFMZa9njUy2M0vUspPx74R5/rJQlumqvT2cF0gvLEAi6fBjDG6fU6k7Ag==}
+  '@jfdevelops/cli@0.11.0':
+    resolution: {integrity: sha512-as/xywgtfwHLPvddW7wrW2rSKccJr44pRsj51XqizzAz0IEsx93QQiV3FUbq0IGcjCDqVNdA5kxJauHKDSbNig==}
     engines: {node: '>=22.12.0'}
     hasBin: true
 
@@ -1237,12 +1237,8 @@ packages:
     resolution: {integrity: sha512-sTbCdEy+f850Qqlo3SpGMk7GydQn+IvMDQ/ZkwTuwZvCWsbZrSfysOMIrPiJeaM6nhMZP/cSMcnTwN/PpiOMCA==}
     engines: {node: '>=20.19.0'}
 
-  '@jfdevelops/skills@0.1.0':
-    resolution: {integrity: sha512-aJRJKSmjaNFf/S/Y0cmYDgWfjFhnb0hFkVOUBWU9x7hCdQRV2P5RGaEY5FxvEtQTeVLrJiKNedBffss2dlIP+Q==}
-    engines: {node: '>=22'}
-
-  '@jfdevelops/skills@0.2.0':
-    resolution: {integrity: sha512-TuO7WkNLKdNTFSCcvZMrOipJDVAls6mAjzUsRjdL2mfZrXS/mVXKeJCe0AbWkTdz8EEgPyjqLwR1T6N9Lm24DQ==}
+  '@jfdevelops/skills@0.3.1':
+    resolution: {integrity: sha512-vmCwjlgOT+O5mxPgKlqg+LiGkiyJNU+19jWYJtOv8EqHvvlNrdK12fEqT3Gv9vRI479RG2DFwwFGESa4IUSGsA==}
     engines: {node: '>=22'}
 
   '@jridgewell/gen-mapping@0.3.13':
@@ -5002,10 +4998,9 @@ snapshots:
     optionalDependencies:
       '@types/node': 24.10.1
 
-  '@jfdevelops/cli@0.9.0':
+  '@jfdevelops/cli@0.11.0':
     dependencies:
       '@clack/prompts': 1.9.0
-      '@jfdevelops/skills': 0.1.0
       commander: 15.1.0
       diff: 9.0.0
       picomatch: 4.0.7
@@ -5017,9 +5012,7 @@ snapshots:
     dependencies:
       '@standard-schema/spec': 1.1.0
 
-  '@jfdevelops/skills@0.1.0': {}
-
-  '@jfdevelops/skills@0.2.0': {}
+  '@jfdevelops/skills@0.3.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
