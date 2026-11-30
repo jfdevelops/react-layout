@@ -10,12 +10,11 @@ docs/
         overview.md
         installation.md
         quick-start.md
-        typescript.md
-        devtools.md
-        standard-schema.md   schema integration summary
+        tutorial.md
+        concepts/            explanations: layouts, props, states, composables, TypeScript
         errors/              one page per runtime error
-        guides/              usage guides, examples, troubleshooting, migration
-        plugins/             adapters and composables
+        guides/              task guides, troubleshooting, migration
+        plugins/             adapters, preset composables and devtools
         reference/           generated API reference (gitignored)
       v3/ ... v0/            earlier majors
   maintainers/               contributor and publishing information

@@ -1,22 +1,22 @@
 ---
 title: Adapters
-description: Validate React nodes and elements with your preferred schema library.
+description: Reference for the schema adapter packages, with reactNode, reactElement, createResourceSchema and the tools for writing your own adapter.
 order: 10
 ---
 
-Adapters provide `reactNode()` and `reactElement()` schemas for React values. Install the adapter matching your schema library when layout options or custom props contain JSX. Ordinary string, number, and object schemas need no adapter.
+An adapter gives your schema library `reactNode()` and `reactElement()` schemas for React values, and `createResourceSchema` for resource keys. Install the adapter that matches your library when options or props hold JSX. Strings, numbers and objects need no adapter. [Add props and validate them](../guides/props-and-validation.md#describe-react-content) shows how to use them in a layout.
 
-## Choose a package
+## Packages
 
-| Package | Schema library peer |
-| --- | --- |
-| `@jfdevelops/react-layout-adapter-arktype` | ArkType `^2.2.8` |
-| `@jfdevelops/react-layout-adapter-zod` | Zod `^4.0.0` |
-| `@jfdevelops/react-layout-adapter-valibot` | Valibot `^1.0.0` |
-| `@jfdevelops/react-layout-adapter-effect` | Effect `^4.0.0` |
-| `@jfdevelops/react-layout-adapters` | Factory for writing your own adapter |
+| Package | Schema library | Peers |
+| --- | --- | --- |
+| `@jfdevelops/react-layout-adapter-zod` | Zod | `react`, `zod ^4.0.0` |
+| `@jfdevelops/react-layout-adapter-valibot` | Valibot | `react`, `valibot ^1.0.0` |
+| `@jfdevelops/react-layout-adapter-arktype` | ArkType | `react`, `arktype ^2.2.8` |
+| `@jfdevelops/react-layout-adapter-effect` | Effect | `react`, `effect ^4.0.0` |
+| `@jfdevelops/react-layout-adapters` | None. Shared tools for writing an adapter. | `react` |
 
-The adapters also require React 18 or newer. Install only the schema-specific package you use; it includes the shared adapter factory as a dependency.
+Each schema-specific package depends on `@jfdevelops/react-layout-adapters`, so you install only the one you use, together with its schema library.
 
 ```npm
 npm i @jfdevelops/react-layout-adapter-zod zod
@@ -34,121 +34,250 @@ yarn add @jfdevelops/react-layout-adapter-zod zod
 bun add @jfdevelops/react-layout-adapter-zod zod
 ```
 
-## Use React values in a layout
+```npm
+npm i @jfdevelops/react-layout-adapter-valibot valibot
+```
 
-```tsx
+```pnpm
+pnpm add @jfdevelops/react-layout-adapter-valibot valibot
+```
+
+```yarn
+yarn add @jfdevelops/react-layout-adapter-valibot valibot
+```
+
+```bun
+bun add @jfdevelops/react-layout-adapter-valibot valibot
+```
+
+```npm
+npm i @jfdevelops/react-layout-adapter-arktype arktype
+```
+
+```pnpm
+pnpm add @jfdevelops/react-layout-adapter-arktype arktype
+```
+
+```yarn
+yarn add @jfdevelops/react-layout-adapter-arktype arktype
+```
+
+```bun
+bun add @jfdevelops/react-layout-adapter-arktype arktype
+```
+
+```npm
+npm i @jfdevelops/react-layout-adapter-effect effect
+```
+
+```pnpm
+pnpm add @jfdevelops/react-layout-adapter-effect effect
+```
+
+```yarn
+yarn add @jfdevelops/react-layout-adapter-effect effect
+```
+
+```bun
+bun add @jfdevelops/react-layout-adapter-effect effect
+```
+
+The Zod, Valibot, ArkType and Effect commands above are alternatives. Run the one for your library.
+
+## reactNode
+
+Import: `import { reactNode } from '@jfdevelops/react-layout-adapter-zod'` (or the package for your library).
+
+Signature: `reactNode()` returns a schema for a React node. It takes no arguments, and each call returns a new schema.
+
+| Value | Accepted |
+| --- | --- |
+| A string, number or boolean | Yes. |
+| `null` | Yes. |
+| A React element or portal | Yes. |
+| An array or other iterable of nodes | Yes, when every item is a node. Nested `undefined` and `null` items are valid. A one-shot iterator is rejected, so turn it into an array first. |
+| `undefined` at the top level | No. Use the schema library's optional wrapper. |
+| A bigint or a promise-like value | Only with React 19 or newer. |
+| A function | No. |
+
+The failure message is `Expected a React node` for Zod and Valibot. Zod and Valibot results are native schemas. The Effect result is a Standard Schema converted from an Effect schema. The ArkType result is typed as `ReactNodeSchema`, a Standard Schema interface, so ArkType methods such as `.optional()` and `.array()` are not available on it in TypeScript.
+
+## reactElement
+
+`reactElement()` returns a schema for a React element, checked with `React.isValidElement`. It accepts `<Icon />` and fragments. It rejects a component function such as `Icon`, strings and `undefined`. Failure messages and result types follow `reactNode`. The ArkType result is typed as `ReactElementSchema`.
+
+## createResourceSchema
+
+`createResourceSchema(input, options?)` builds a native schema of resource keys from the resources you declared. The inferred type keeps the literals. It was added in adapters 1.1.0, with core 4.2.0.
+
+| Part | Details |
+| --- | --- |
+| `input` | A `resources` accessor from a definition or factory, an array of definitions, a selection such as `resources.pick('users')`, or an accessor method such as `resources.pick`. |
+| `options.format` | `'union'` (default) for one resource key, or `'array'` for an array of keys. |
+| `options.nested` | `'exclude'` (default) for top-level keys only, `'names'` to add nested names, or `'paths'` to add dot paths. |
+| `options.args` | The arguments to pass when `input` is an accessor method. Required when the method needs arguments. |
+
+Both nesting modes include every declared depth and the parent names. Only declared names are included. The result is a native schema: a Zod enum, a Valibot picklist, an ArkType `type`, or a Standard Schema for Effect.
+
+```tsx example=v4/plugins/resource-schema.tsx
 import { defineResourceLayout } from '@jfdevelops/react-layout';
-import { reactNode } from '@jfdevelops/react-layout-adapter-zod';
-
-const { createResourceLayout } = defineResourceLayout({
-  resources: ['services'],
-  options: {
-    title: reactNode(),
-  },
-  layout: {
-    props: { include: { title: true } },
-    render: function PageLayout({ title, children }) {
-
-      return <main><h1>{title}</h1>{children}</main>;
-    },
-  },
-});
-
-export const ServicesPage = createResourceLayout({
-  resource: 'services',
-  title: <span>Services</span>,
-});
-```
-
-`reactNode()` describes renderable content; `reactElement()` requires a React element such as `<Icon />`, rather than the `Icon` component function. Empty content and optionality depend on the schema: explicitly allow `undefined` with your schema library when a prop may be omitted. Effect's helpers return Standard Schema wrappers directly.
-
-## Build a schema from resources
-
-Each schema-specific adapter exports `createResourceSchema`. Pass a layout's `resources` accessor, a definition array, or a resource method. The schema preserves the declared resource literals in its inferred output type.
-
-```ts
-import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
 import { createResourceSchema } from '@jfdevelops/react-layout-adapter-zod';
+
+const { resources } = defineResourceLayout({
+  resources: [
+    'dashboard',
+    {
+      value: 'settings',
+      subResources: ['profile', 'billing'],
+    },
+  ],
+  layout: {
+    render: () => <main />,
+  },
+});
+
+// z.infer: 'dashboard' | 'settings'
+export const topLevel = createResourceSchema(resources);
+
+// Include nested resources by name or by dot path.
+export const names = createResourceSchema(resources, {
+  nested: 'names',
+});
+
+export const paths = createResourceSchema(resources, {
+  nested: 'paths',
+});
+
+// An array of resources instead of one.
+export const list = createResourceSchema(resources, {
+  format: 'array',
+});
+
+// A selection from the accessor.
+export const picked = createResourceSchema(resources.pick('dashboard'));
+
+// Call an accessor method with its arguments.
+export const omitted = createResourceSchema(resources.omit, {
+  args: ['dashboard'],
+});
+
+export const parsed = paths.parse('settings.billing');
+```
+
+The other libraries use the same arguments.
+
+```tsx example=v4/plugins/resource-schema-valibot.tsx
+import { defineResourceLayout } from '@jfdevelops/react-layout';
+import { createResourceSchema } from '@jfdevelops/react-layout-adapter-valibot';
+import * as v from 'valibot';
+
+const { resources } = defineResourceLayout({
+  resources: ['dashboard', 'settings'],
+  layout: {
+    render: () => <main />,
+  },
+});
+
+// A native Valibot picklist of the resource keys.
+export const resourceSchema = createResourceSchema(resources);
+
+export const parsed = v.parse(resourceSchema, 'settings');
+```
+
+```tsx example=v4/plugins/resource-schema-arktype.tsx
+import { defineResourceLayout } from '@jfdevelops/react-layout';
+import { createResourceSchema } from '@jfdevelops/react-layout-adapter-arktype';
+
+const { resources } = defineResourceLayout({
+  resources: ['dashboard', 'settings'],
+  layout: {
+    render: () => <main />,
+  },
+});
+
+// A native ArkType type of the resource keys.
+export const resourceSchema = createResourceSchema(resources);
+
+export const parsed = resourceSchema.assert('settings');
+```
+
+```tsx example=v4/plugins/resource-schema-effect.tsx
+import { defineResourceLayout } from '@jfdevelops/react-layout';
+import { createResourceSchema } from '@jfdevelops/react-layout-adapter-effect';
+
+const { resources } = defineResourceLayout({
+  resources: ['dashboard', 'settings'],
+  layout: {
+    render: () => <main />,
+  },
+});
+
+// A Standard Schema of the resource keys, converted from an Effect schema.
+export const resourceSchema = createResourceSchema(resources);
+
+export const validate = resourceSchema['~standard'].validate;
+```
+
+## Write your own adapter
+
+For a schema library without an adapter, use `@jfdevelops/react-layout-adapters`.
+
+```npm
+npm i @jfdevelops/react-layout-adapters
+```
+
+```pnpm
+pnpm add @jfdevelops/react-layout-adapters
+```
+
+```yarn
+yarn add @jfdevelops/react-layout-adapters
+```
+
+```bun
+bun add @jfdevelops/react-layout-adapters
+```
+
+`createAdapter({ node, element })` takes two functions. Each receives a type guard for `ReactNode` or `ReactElement` and returns your library's Standard Schema for it. The result is `{ reactNode, reactElement }`. The callbacks run when a helper is called, so each call builds a new schema. Configure messages and optionality with your library.
+
+```ts example=v4/plugins/custom-adapter.ts
+import { createAdapter } from '@jfdevelops/react-layout-adapters';
 import { z } from 'zod';
+import type { ReactElement, ReactNode } from 'react';
 
-const { resources } = createDefinedResourceLayout({
-  resources: ['posts', { value: 'users', subResources: ['details'] }],
+// Wrap the React checks in your schema library's constructors.
+export const { reactNode, reactElement } = createAdapter({
+  node: (check) => z.custom<Exclude<ReactNode, undefined>>(check),
+  element: (check) => z.custom<ReactElement>(check),
 });
-const Resource = createResourceSchema(resources);
-type Resource = z.infer<typeof Resource>; // 'posts' | 'users'
-
-const ResourceList = createResourceSchema(resources, {
-  format: 'array',
-  nested: 'paths',
-});
-type ResourceList = z.infer<typeof ResourceList>;
-// ('posts' | 'users' | 'users.details')[]
 ```
 
-`format` chooses the schema shape independently of which nested values are included.
+`createResourceSchemaAdapter<Types>({ union, array })` builds `createResourceSchema` for your library. `Types` describes the schema types your library makes for a set of literals, `union` builds a schema from a list of strings, and `array` wraps one in an array. Selection, nesting and the `args` option are handled for you.
 
-| Format | Schema output |
-| --- | --- |
-| `union` (default) | One resource string literal. |
-| `array` | An array whose elements match the resource literal union. |
-
-| Nested option | Accepted literals in this example |
-| --- | --- |
-| `exclude` (default) | `'posts'`, `'users'` |
-| `names` | `'posts'`, `'users'`, `'details'` |
-| `paths` | `'posts'`, `'users'`, `'users.details'` |
-
-Both inclusive nesting modes traverse every declared depth and include parent names. Only declared names are included; `allowAnyString` does not add arbitrary paths. Resource names remain exact literals, including punctuation.
-
-### Pass a resource method
-
-Pass a method directly and supply its parameters through `args`. Resource names in `args` autocomplete and the resulting schema preserves the selected union. Methods requiring parameters also require `args`.
-
-```ts
-const AllResources = createResourceSchema(resources.raw);
-const Users = createResourceSchema(resources.pick, {
-  args: ['users'],
-  format: 'array',
-  nested: 'paths',
-});
-// ('users' | 'users.details')[]
-
-const WithoutPosts = createResourceSchema(resources.omit, {
-  args: ['posts'],
-});
-// 'users'
-
-const Selected = createResourceSchema(resources.pick('users'));
-```
-
-Use the same function and options from the ArkType, Valibot, or Effect adapter for its native schema. Effect also exposes Standard Schema validation on the result. Schemas compose with the schema library's object, array, and optional APIs. Scoped accessors restrict the schema to their selected resources. Empty selections produce a union accepting no values; array format still accepts the empty array.
-
-## Write an adapter
-
-Use `createAdapter` from `@jfdevelops/react-layout-adapters` to wrap the supplied React predicates in your schema library's constructors. It takes `node` and `element` callbacks and returns the two schema helpers, preserving their native types.
-
-See [Props and validation](../guides/props-and-validation.md#react-values-and-adapters) for composition examples and a custom adapter implementation.
-
-### Add resource schemas to an adapter
-
-Use `createResourceSchemaAdapter` to bind native constructors to the shared resource-schema factory. The factory handles input methods, arguments, resource selection, nested names, and schema shape. Each adapter supplies only its native schema family and its union and array constructors.
-
-```ts
+```ts example=v4/plugins/resource-schema-adapter.ts
 import {
   createResourceSchemaAdapter,
   type ResourceSchemaTypes,
 } from '@jfdevelops/react-layout-adapters';
 import { z } from 'zod';
 
-interface ZodResourceSchemas extends ResourceSchemaTypes {
+// Describe the schema types your library produces for a set of literals.
+interface NativeResourceSchemas extends ResourceSchemaTypes {
   readonly union: z.ZodEnum<Record<this['value'], this['value']>>;
   readonly array: z.ZodArray<this['union']>;
 }
 
-export const createResourceSchema = createResourceSchemaAdapter<ZodResourceSchemas>({
-  union: values => z.enum(values),
-  array: schema => z.array(schema),
-});
+// Supply the two constructors; selection and nesting are handled for you.
+export const createResourceSchema =
+  createResourceSchemaAdapter<NativeResourceSchemas>({
+    union: (values) => z.enum(values),
+    array: (schema) => z.array(schema),
+  });
 ```
 
-`this['value']` represents the selected resource literal union. The schema family keeps native schema methods and output inference available to callers, while the factory owns the shared runtime behavior and function signatures.
+`getResourceSchemaValues(input, options?)` returns the list of literal values a resource schema would accept, without building a schema. `schemaTypeNameSymbol` is a symbol that the adapters set on a schema to give it a display name, so the devtools show `ReactNode` or `ReactElement` instead of `unknown`. The package also exports the types `ResourceSchemaTypes`, `ResourceSchemaAdapterOptions`, `CreateResourceSchema`, `ResourceSchemaInput`, `ResourceSchemaOptions`, `ResourceSchemaFormat`, `ResourceSchemaNested`, `ResourceSchemaArguments`, `ResourceSchemaResult`, `ResourceSchemaValue`, `ResourceSchemaOptionValue`, `ResourceSchemaDefinitions` and `SchemaResource`.
+
+## Next steps
+
+- [Add props and validate them](../guides/props-and-validation.md)
+- [Options and props](../concepts/props.md)

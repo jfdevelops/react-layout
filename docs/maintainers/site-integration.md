@@ -30,7 +30,7 @@ What the renderer lacks, and the docs need:
 
 The website's working tree on this machine was on branch `docs/client-portal-plans` with uncommitted edits. That tree is a different in-progress design: a generated `docs.config.json` with `subPackages` that list `react-layout-composables` and `react-layout-validator` under React Layout, rendered through Fumadocs. That is not the reference state above, and the plan below does not depend on it. Whoever implements this must reconcile with that work.
 
-> **Warning:** Do not carry the `subPackages` model over. Companion packages have no version selectors of their own. They appear as pages of a React Layout version, under `plugins/` and `devtools`.
+> **Warning:** Do not carry the `subPackages` model over. Companion packages have no version selectors of their own. They appear as pages of a React Layout version, under `plugins/`.
 
 ## Plan
 

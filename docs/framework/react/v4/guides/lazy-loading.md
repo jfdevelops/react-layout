@@ -1,23 +1,24 @@
 ---
-title: Lazy loading
-description: Code-split whole pages, single states and scoped content, with typed errors, retry and preloading.
-order: 60
+title: Load pages and states lazily
+description: Code-split whole pages, single states and scoped content, with shared defaults, typed errors, retry and preloading.
+order: 100
 ---
 
-Lazy entry points split your bundle by loading a module the first time it is needed. Every one takes a `load` callback and an optional `fallback`, shares one cached import, and reports a `status`.
+Lazy entry points split your bundle by loading a module the first time it is needed. Every one takes a load function and an optional fallback, shares one cached import, and reports a `status`. They need a shared factory from `createDefinedResourceLayout`. [Render states](../concepts/states.md) explains how `Loading` and `Error` fit in.
 
 In this guide you will:
 
 - load a whole page lazily and preload it from a route
 - set shared `Loading` and `Error` defaults
 - handle typed lazy errors and retry
-- split a scoped shell from its content
+- load one state lazily
+- split scoped content
 
 ## Load a page lazily
 
-Declare defaults once, then create lazy pages from your defined layout.
+Declare shared defaults once, then create lazy pages with the factory's `defineResourceLayout.lazy`.
 
-```tsx
+```tsx example=v4/lazy-loading.tsx
 import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
 
 const { defineLazyDefaults, defineResourceLayout } =
@@ -46,68 +47,226 @@ export function preloadAppointments() {
 }
 ```
 
-The loaded module uses named exports and must export **exactly one** component created by the library (a namespace with `Root` is allowed). Nested resources use typed dot paths such as `admin.users.detail`, and compound states such as `<Appointments.NotFound />` keep working.
+The loaded module is `appointments-layout`, which has one named export, the page.
 
-Rules to remember:
+```tsx example=v4/appointments-layout.tsx
+import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
+
+const { defineResourceLayout } = createDefinedResourceLayout({
+  resources: ['appointments', 'availability'],
+});
+
+export const appointmentsLayout = defineResourceLayout({
+  render: () => <p>Appointments</p>,
+}).createResourceLayout({
+  resource: 'appointments',
+  name: 'Appointments',
+});
+```
+
+The module must export exactly one component that the library created. A namespace object with `Root` counts as one. A lazy page's `resource` is a typed path, so nested resources such as `admin.users.detail` work, and states such as `<Appointments.NotFound />` keep working through the lazy page.
 
 - `status` is `unresolved`, `loading`, `resolved` or `error`.
-- `preload()` imports the same module rendering uses, so call it from a route loader or hover handler.
-- Once loaded, new members render synchronously. A router that swaps `<Page.Loading />` for `<Page />` does not flash the loading fallback again.
-- Retry clears the module and member caches so the next attempt imports again.
-- Declare lazy defaults **before** creating lazy resources or states.
+- `preload()` imports the same module rendering uses. Call it from a route loader or a hover handler.
+- Once the module is loaded, new members render synchronously, so a router that swaps `<Page.Loading />` for `<Page />` does not flash the loading fallback again.
+- A retry clears the module and member caches so the next attempt imports again.
 
-> **Tip:** Fallback precedence is an explicit `fallback` (including `null`), then the layout's `Loading` state, then the factory's lazy `Loading` default, then `null`. Resource-level `states` can override the factory defaults.
+## Set shared defaults
 
-## Lazy states
+`defineLazyDefaults({ Loading, Error })` sets the fallbacks every lazy page uses. `Loading` receives `{ resource }`. `Error` receives `{ error, retry, resource }`.
 
-`createRenderState.lazy(() => import('./audit-state'))` creates a real code-split state, and `createRenderState.lazy({ load, fallback })` adds a fallback. The module must have exactly one named export created by `createRenderState`. A missing or ambiguous export throws `LazyResourceModuleShapeError`, whose `resource` names the entry and whose `received` is the number of matching exports.
+Call it before you create any lazy page. Calling it for the first time after a lazy page exists throws a `LayoutConfigurationError` in every build. A repeated call throws in production, and in development it replaces the defaults, so hot reloading works.
 
-## Typed lazy errors
+A loading fallback is chosen in this order: an explicit `fallback` on the lazy page, including `null`; the layout's own `Loading` state; the factory's default; then nothing. Per-page `states` on `lazy({ ... })` override the factory defaults.
 
-A lazy `Error` receives `{ error, retry, resource }`. `error` is the closed `LazyResourceError` union, narrowed by `error.code`.
+## Handle lazy errors
 
-| Code                        | Extra fields           |
-| --------------------------- | ---------------------- |
-| `resourceModuleLoad`        | `resource`, `cause`    |
-| `lazyResourceModuleShape`   | `resource`, `received` |
-| `lazyResourceStateNotFound` | `resource`, `state`    |
+A lazy `Error` receives an `error` from a closed set, narrowed by `error.code`.
 
-Import failures include the cause's name and message, and development builds log the original cause once per attempt. Shape and missing-state errors extend `LayoutConfigurationError`. Use `typeof defineLazyDefaults.errors` for the union without importing a type (it is `undefined` at runtime). `LazyResourceErrorMap` helps when you look errors up by code.
+| Code | Error | Extra fields |
+| --- | --- | --- |
+| `resourceModuleLoad` | `ResourceModuleLoadError` | `resource`, `cause` |
+| `lazyResourceModuleShape` | `LazyResourceModuleShapeError` | `resource`, `received` |
+| `lazyResourceStateNotFound` | `LazyResourceStateNotFoundError` | `resource`, `state` |
 
-`defineLazyDefaults.createRenderState` accepts `state: 'Loading' | 'Error'`. An `Error` render can be a single callback, or an object of per-code handlers plus a `fallback`. A code with no handler and no fallback rethrows. You can declare `props.include` and `props.custom` on these states as on any render state.
+A failed import includes the cause's name and message, and development builds log the original cause once for each attempt. The shape and missing-state errors extend `LayoutConfigurationError`. `isLazyResourceError(value)` narrows a caught value to the union. `typeof defineLazyDefaults.errors` is the same union as a type, and `defineLazyDefaults.errors` is `undefined` at runtime.
 
-> **Warning:** Lazy `Error` components handle lazy failures only. Wrap the route in an error boundary for ordinary render exceptions.
+`defineLazyDefaults.createRenderState` makes a default with its own props and composables. Its `state` is `'Loading'` or `'Error'`. An `Error` render can be one callback, or an object with a handler for each code plus a `fallback`. A code with no handler and no fallback rethrows.
 
-## Lazy scoped shells
+```tsx example=v4/guides/lazy-errors.tsx
+import {
+  createDefinedResourceLayout,
+  isLazyResourceError,
+} from '@jfdevelops/react-layout';
 
-Keep a shell and its prop declarations separate from content that imports the shell, to avoid circular imports. Resource content and each nested component accept `lazy` instead of `render`; the two are mutually exclusive. Pass an import callback or `{ load, fallback }`. A definition-level `fallback` wins.
+const { defineLazyDefaults } = createDefinedResourceLayout({
+  resources: ['appointments', 'availability'],
+});
 
-```tsx
+// Handle each failure on its own, with a fallback for the rest.
+const LazyError = defineLazyDefaults.createRenderState({
+  state: 'Error',
+  render: {
+    resourceModuleLoad: ({ error, retry }) => (
+      <div role='alert'>
+        <p>Could not download {error.resource}. Check your connection.</p>
+        <button type='button' onClick={retry}>
+          Try again
+        </button>
+      </div>
+    ),
+    fallback: ({ error }) => <p role='alert'>{error.message}</p>,
+  },
+});
+
+const LazyLoading = defineLazyDefaults.createRenderState({
+  state: 'Loading',
+  render: ({ resource }) => <p>Loading {resource}…</p>,
+});
+
+defineLazyDefaults({
+  Loading: LazyLoading,
+  Error: LazyError,
+});
+
+// Narrow an error you caught yourself.
+export function describeError(error: unknown) {
+  if (isLazyResourceError(error)) {
+    return error.code;
+  }
+
+  return 'unknown';
+}
+
+// The union of lazy errors, usable as a type.
+export type LazyError = typeof defineLazyDefaults.errors;
+```
+
+> **Warning:** Lazy defaults handle lazy failures only. A page's render errors go to its `Error` state if it has one. See [Render states](../concepts/states.md#errors).
+
+## Load one state lazily
+
+`createRenderState.lazy(load)` creates a code-split state. Pass `{ load, fallback }` to add a fallback. The module must have exactly one named export created by `createRenderState`. A missing or ambiguous export throws a `LazyResourceModuleShapeError`, whose `received` is the number of matching exports.
+
+```tsx example=v4/guides/lazy-state.tsx
+import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
+
+const { createRenderState, defineResourceLayout } = createDefinedResourceLayout(
+  {
+    resources: ['users'],
+  },
+);
+
+const { createResourceLayout } = defineResourceLayout({
+  render: {
+    default: () => <h1>Users</h1>,
+    Loading: () => <p>Loading…</p>,
+    // The Audit state's code is downloaded the first time it renders.
+    Audit: createRenderState.lazy({
+      load: () => import('./lazy-state-audit'),
+      fallback: <p>Downloading the audit log…</p>,
+    }),
+  },
+});
+
+export const Users = createResourceLayout({
+  resource: 'users',
+});
+
+export function AuditRoute() {
+  return <Users.Audit label='Audit log' />;
+}
+```
+
+```tsx example=v4/guides/lazy-state-audit.tsx
+import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
+import { z } from 'zod';
+
+const { createRenderState } = createDefinedResourceLayout({
+  resources: ['users'],
+});
+
+// A lazy state module exports exactly one state created by createRenderState.
+export const auditState = createRenderState({
+  state: 'Audit',
+  props: {
+    custom: {
+      label: z.string(),
+    },
+  },
+  render: ({ label }) => <p>{label}</p>,
+});
+```
+
+While the state loads, its `fallback` shows. Without one, the layout's `Loading` state shows, then the factory default. A failed import shows the layout's `Error` state, or the factory's lazy `Error` default when the layout has none.
+
+## Split scoped content
+
+Keep an entry's props in one module and its markup in another, so the markup can import the layout without a circular import. Resource entries, their `components` and `createComponent` accept `lazy` in place of `render`. The two are mutually exclusive. Pass an import function, or `{ load, fallback }`.
+
+```tsx example=v4/guides/lazy-scoped.tsx
+import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
+import { z } from 'zod';
+
+const { defineResourceLayout } = createDefinedResourceLayout({
+  resources: ['appointments', 'availability'],
+  options: {
+    title: z.string(),
+  },
+});
+
+const { createResourceLayout } = defineResourceLayout({
+  props: {
+    include: {
+      title: true,
+    },
+  },
+  render: ({ title, children }) => (
+    <section>
+      <h1>{title}</h1>
+      {children}
+    </section>
+  ),
+});
+
 const scope = createResourceLayout.forResources('appointments', 'availability');
 
-const appointments = scope.createResourceComponents({
+// The entry keeps its props here and loads its markup on first use.
+export const appointments = scope.createResourceComponents({
   resource: 'appointments',
+  props: {
+    defined: {
+      title: 'Appointments',
+    },
+  },
   components: {
-    Grid: { lazy: () => import('./appointments-grid') },
     Calendar: {
       lazy: {
-        load: () => import('./appointments-calendar'),
+        load: () => import('./lazy-scoped-calendar'),
         fallback: <p>Loading calendar…</p>,
       },
     },
   },
-  lazy: () => import('./appointments-content'),
+  lazy: () => import('./lazy-scoped-content'),
 });
 ```
 
-The imported scoped module exports exactly one render function, React component or created render state. Declare props on the shell so call sites keep their types before the content loads. `ctx.Appointments.Grid.preload()` imports one nested entry, and preloading a resource entry, bound page or the outer component imports all its lazy content. `createComponent` also accepts `lazy` in place of its top-level `render`.
+The imported module exports exactly one render function, component or created state.
 
-## Compound states on a lazy proxy
+```tsx example=v4/guides/lazy-scoped-content.tsx
+export function renderAppointments() {
+  return <p>Appointments</p>;
+}
+```
 
-Compound state access through a lazy resource proxy needs capitalized names such as `Page.Loading`. React statics and Promise methods return `undefined`, and awaiting a lazy component does not treat it as a thenable.
+Declare the entry's props on the shell so call sites keep their types before the content loads. `context.Appointments.Calendar.preload()` imports one nested entry, and preloading an entry, a bound page or the outer component imports all its lazy content.
+
+## Lazy proxies
+
+Accessing a state through a lazy page needs its capitalized name, such as `Page.Loading`. React statics and Promise methods return `undefined`, and awaiting a lazy component does not treat it as a thenable.
 
 ## Next steps
 
-- [Render states](./render-states.md)
-- [Develop and debug](./develop-and-debug.md): lazy declarations appear in the inspector before they load.
+- [Add render states](./render-states.md)
+- [Inspect layouts during development](./develop-and-debug.md) shows lazy declarations before they load.
 - [Troubleshooting](./troubleshooting.md#lazy-loading)

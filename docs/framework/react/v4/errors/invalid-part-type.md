@@ -1,25 +1,29 @@
 ---
 title: InvalidPartTypeError
-description: When InvalidPartTypeError occurs and how to resolve it.
-order: 90
+description: A naming part has a value of the wrong kind.
+order: 40
 ---
 
-A naming part receives a value of the wrong declared kind (string or number).
+`InvalidPartTypeError` is thrown when a part you pass to a naming convention is not the kind the convention declared, a string or a number.
 
 ## Identify the error
 
-The error code is `invalidPartType`. This class belongs to the `ReactLayoutError` hierarchy.
+- Code: `invalidPartType`. Scope: `namingPart`.
+- It extends `ReactLayoutError`, so it also has `scope`, `context`, `renderMessage()` and `toJSON()`. See [Troubleshooting](../guides/troubleshooting.md#how-errors-are-reported).
+- Context: `part`, `expectedType` (`string` or `number`) and `receivedType`.
+- Message: `[namingPart]: Naming part "version" must be a number; received string.`
 
-## Resolve the error
+## When it is thrown
 
-Supply the expected value type; inspect context.expectedType and context.receivedType.
+- A convention declared a part as `'number'` and you pass a string, or the reverse, while `strict` is on.
 
-## Release scope
+## Fix it
 
-This page describes `@jfdevelops/react-layout@4.1.0`. The behavior is based on the error definitions and their call sites in [the tagged source](https://github.com/jfdevelops/react-layout/blob/%40jfdevelops%2Freact-layout%404.1.0/packages/core/src/errors/invalid-part-type.ts).
+1. Pass a value of the declared kind.
+2. Change the part declaration, or set `strict: false` to turn the checks off.
 
 ## Next steps
 
+- [Name generated components](../guides/naming.md#declare-your-own-parts)
+- [InvalidPartError](./invalid-part.md)
 - [Troubleshooting](../guides/troubleshooting.md)
-- [Standard Schema](../standard-schema.md)
-- [API reference](../reference/index.md)

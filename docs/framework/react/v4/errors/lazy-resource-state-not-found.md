@@ -1,25 +1,29 @@
 ---
 title: LazyResourceStateNotFoundError
-description: When LazyResourceStateNotFoundError occurs and how to resolve it.
-order: 150
+description: A state requested through a lazy page does not exist in its module.
+order: 210
 ---
 
-A compound state requested on a lazy proxy before loading is absent from the resolved resource component.
+`LazyResourceStateNotFoundError` is thrown when you render a state through a lazy page, and the loaded page has no state with that name.
 
 ## Identify the error
 
-The error code is `lazyResourceStateNotFound`. This class belongs to the `ReactLayoutError` hierarchy.
+- Code: `lazyResourceStateNotFound`. It extends `LayoutConfigurationError`.
+- Properties: `resource` and `state`.
+- Message: `Lazy resource "settings" does not define state "Detail"`. For a lazy state, `resource` is the resource and state joined with a colon, such as `Lazy resource "users:Audit" does not define state "Audit"`.
 
-## Resolve the error
+## When it is thrown
 
-Export or define the requested state, or correct the requested member name. Inspect resource and state.
+- You render `<LazyPage.Detail />`, the module loads, and the page it exports has no `Detail` state.
+- A module loaded by `createRenderState.lazy` exports a state created under a different name than the key you gave it. For `Audit: createRenderState.lazy(...)`, the exported state's `state` name, when it has one, must be `'Audit'`.
 
-## Release scope
+## Fix it
 
-This page describes `@jfdevelops/react-layout@4.1.0`. The behavior is based on the error definitions and their call sites in [the tagged source](https://github.com/jfdevelops/react-layout/blob/%40jfdevelops%2Freact-layout%404.1.0/packages/core/src/errors/lazy-resource-error.ts).
+1. Add the state to the page the module exports, or render a state that exists.
+2. Check the capitalization. State access on a lazy page uses the declared name.
+3. For a lazy state, make the `state` name in `createRenderState` match the key it is assigned to in the render map, or leave `state` out.
 
 ## Next steps
 
+- [Load pages and states lazily](../guides/lazy-loading.md#handle-lazy-errors)
 - [Troubleshooting](../guides/troubleshooting.md)
-- [Standard Schema](../standard-schema.md)
-- [API reference](../reference/index.md)

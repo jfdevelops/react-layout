@@ -20,9 +20,7 @@ const { createResourceLayout } = defineResourceLayout({
       Error: {
         props: {
           custom: {
-            error: z.object({
-              message: z.string(),
-            }),
+            error: z.instanceof(Error),
           },
         },
         render: ({ error }) => <p>{error.message}</p>,
