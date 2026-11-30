@@ -6,3 +6,6 @@ coverage
 docs/docs.json
 docs/**/meta.json
 docs/framework/react/v4/reference/
+
+# jf-docs workspace
+.docs-workspace/

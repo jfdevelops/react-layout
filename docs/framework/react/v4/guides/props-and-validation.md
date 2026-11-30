@@ -1,35 +1,131 @@
 ---
-title: Props and validation
-description: Describe props with Standard Schema, validate them at runtime, and use React node schemas from the adapter packages.
+title: Add props and validate them
+description: Declare options and props, describe React content with an adapter, validate without a schema library and handle validation errors.
 order: 20
 ---
 
+Options and props are described with schemas, and the page validates them each time it renders. This guide covers the common tasks. [Options and props](../concepts/props.md) explains the model, including where values come from.
+
 In this guide you will:
 
-- describe options with an object schema or a schema map
-- control inputs, outputs, defaults and children
-- add React node and element schemas with an adapter package
+- give a prop a default or transform it
+- pass a component as a prop
+- describe React content with an adapter
+- validate without a schema library
+- reuse the prop schemas of another page
+- handle a `PropError`
+- validate values outside a layout
 
-React Layout validates and types props with synchronous [Standard Schema](https://standardschema.dev) v1 definitions. You can pass a whole object schema as `options`, or individual schemas wherever a prop is declared: `props.custom`, composables, render states, scoped components, reusable helpers and option maps.
+## Give a prop a default or transform it
 
-## Object schemas and option maps
-
-A single object schema is validated together, which preserves object-level refinements, defaults and transforms. The schema's input and output must both be objects.
+Use your schema library. The page passes your render callback the schema's output, so a default or a transform shows up in the callback's type.
 
 ```tsx
-import { z } from 'zod';
-import { defineResourceLayout } from '@jfdevelops/react-layout';
-import { reactElement, reactNode } from '@jfdevelops/react-layout-adapter-zod';
+options: {
+  pageSize: z.number().default(20),
+  count: z.string().transform(Number),
+},
+```
 
-const optionsSchema = z.object({
-  title: z.string().min(1),
-  description: reactNode(),
-  icon: reactElement().optional(),
-});
+With `pageSize` included as `true`, a page that omits it renders with `20`, and a callback that reads `count` receives a `number`.
+
+> **Note:** With an options map, an include marked `'optional'` that the caller leaves out is not validated at all, so its default does not run and the callback receives `undefined`. A default applies to a required include, such as `true`. With one object schema, the whole object is validated and field defaults run.
+
+To transform or refine across several fields, give `options` one object schema instead of a map. See [Options and props](../concepts/props.md#options).
+
+## Require children
+
+Every page accepts optional `children`. To require them, declare the shorthand in `custom`.
+
+```tsx
+props: {
+  custom: {
+    children: 'required',
+  },
+},
+```
+
+Only `children` accepts the string `'required'`. Any other prop that is a string throws a `LayoutConfigurationError`. To type children, give `children` a schema, which replaces the default.
+
+## Pass a component as a prop
+
+`componentSlot` declares an option whose value is a component, and describes the props that component receives. A slot declared as `actions` is supplied as `Actions` and rendered as `props.Actions`.
+
+```tsx example=v4/guides/component-slot.tsx
+import { componentSlot, defineResourceLayout } from '@jfdevelops/react-layout';
+import { z } from 'zod';
 
 const { createResourceLayout } = defineResourceLayout({
   resources: ['users'],
-  options: optionsSchema,
+  options: {
+    title: z.string(),
+    actions: componentSlot({
+      props: {
+        label: z.string(),
+      },
+    }),
+  },
+  layout: {
+    props: {
+      include: {
+        title: true,
+        actions: true,
+      },
+    },
+    render: (props) => (
+      <section>
+        <h1>{props.title}</h1>
+        <props.Actions label='Invite user' />
+      </section>
+    ),
+  },
+});
+
+export const UsersPage = createResourceLayout({
+  resource: 'users',
+  title: 'Users',
+  Actions: ({ label }) => <button type='button'>{label}</button>,
+});
+```
+
+`componentSlot({ optional: true })` allows the slot to be omitted. A slot works in options and in `custom`. `isComponentSlot(value)` tells you whether a definition is a slot.
+
+## Describe React content
+
+A schema library does not know about `ReactNode`. An adapter package adds `reactNode()` and `reactElement()` for your library. Install the one that matches it. This page uses Zod. [Adapters](../plugins/adapters.md) lists all four.
+
+```npm
+npm i @jfdevelops/react-layout-adapter-zod
+```
+
+```pnpm
+pnpm add @jfdevelops/react-layout-adapter-zod
+```
+
+```yarn
+yarn add @jfdevelops/react-layout-adapter-zod
+```
+
+```bun
+bun add @jfdevelops/react-layout-adapter-zod
+```
+
+`reactNode()` accepts anything React can render: strings, numbers, booleans, `null`, elements and arrays of nodes. It rejects a top-level `undefined`. `reactElement()` accepts an element such as `<Icon />` and rejects a component function, so pass `<Icon />`, not `Icon`.
+
+To allow a value to be left out, use your library's optional wrapper, or mark the include `'optional'`.
+
+```tsx example=v4/guides/react-values-zod.tsx
+import { defineResourceLayout } from '@jfdevelops/react-layout';
+import { reactElement, reactNode } from '@jfdevelops/react-layout-adapter-zod';
+import { z } from 'zod';
+
+const { createResourceLayout } = defineResourceLayout({
+  resources: ['users'],
+  options: {
+    title: z.string(),
+    description: reactNode(),
+    icon: reactElement().optional(),
+  },
   layout: {
     props: {
       include: {
@@ -38,7 +134,7 @@ const { createResourceLayout } = defineResourceLayout({
         icon: 'optional',
       },
       custom: {
-        footer: reactNode(),
+        footer: reactNode().optional(),
       },
     },
     render: ({ title, description, icon, footer }) => (
@@ -54,171 +150,309 @@ const { createResourceLayout } = defineResourceLayout({
   },
 });
 
-export const Users = createResourceLayout({
+export const UsersPage = createResourceLayout({
   resource: 'users',
-  name: 'Users',
   title: 'Users',
   description: <p>Manage users</p>,
 });
 ```
 
-Creation-time inputs are bound to the layout, and values supplied through the component are merged before validation. Every required schema input must be supplied, including fields the render callback does not select: `props.include` chooses what to render, and it does not weaken the schema's contract.
+The other libraries follow the same pattern.
 
-Options can instead be a map of schemas keyed by option name, where each option is validated on its own:
+- Valibot: wrap with `v.optional(reactNode())`.
+- ArkType: the helpers return a Standard Schema, not an ArkType `Type`, so ArkType methods such as `.optional()` and `.array()` are not available on them. Put the helper in an options map and mark the include `'optional'` when it may be omitted.
+- Effect: the helpers return a Standard Schema converted from an Effect schema. A schema you compose yourself with `Schema.Struct` must go through `Schema.toStandardSchemaV1` before React Layout accepts it.
 
-```ts
-const options = {
-  title: z.string(),
-  icon: reactElement().optional(),
-};
-```
+```tsx example=v4/guides/react-values-valibot.tsx
+import { defineResourceLayout } from '@jfdevelops/react-layout';
+import {
+  reactElement,
+  reactNode,
+} from '@jfdevelops/react-layout-adapter-valibot';
+import * as v from 'valibot';
 
-## Inputs, outputs, defaults and transforms
-
-Callers supply schema **input** values. Render callbacks and reusable functions receive schema **output** values. A missing value is validated as `undefined`, so optional schemas and defaults work.
-
-```tsx
-props: {
-  custom: {
-    label: z.string().default('Items'),
-    count: z.string().transform(Number),
+const { createResourceLayout } = defineResourceLayout({
+  resources: ['users'],
+  options: {
+    title: v.string(),
+    description: reactNode(),
+    icon: v.optional(reactElement()),
   },
-},
-render: ({ label, count }) => <p>{label}: {count + 1}</p>,
-// <Page count="2" /> renders label="Items", count=2.
-```
+  layout: {
+    props: {
+      include: {
+        title: true,
+        description: true,
+        icon: 'optional',
+      },
+      custom: {
+        footer: v.optional(reactNode()),
+      },
+    },
+    render: ({ title, description, icon, footer }) => (
+      <main>
+        <h1>
+          {icon}
+          {title}
+        </h1>
+        {description}
+        <footer>{footer}</footer>
+      </main>
+    ),
+  },
+});
 
-Validation is synchronous. An async schema throws a clear error instead of passing a promise into render props. Validate async data before rendering.
-
-## Children
-
-Every React component the library creates accepts optional `children`, including layouts, shells, render states and scoped components. You do not declare `props.custom.children`. Reusable helpers and option schemas accept children only when you declare them.
-
-To require the content slot, use the shorthand on the layout, render state, shell or scoped component. It is reserved for `children`; it is checked by TypeScript and at runtime.
-
-```tsx
-const Content = createRenderState({
-  state: 'Content',
-  props: { custom: { children: 'required' } },
-  render: ({ children }) => <section>{children}</section>,
+export const UsersPage = createResourceLayout({
+  resource: 'users',
+  title: 'Users',
+  description: <p>Manage users</p>,
 });
 ```
 
-To use a different type, declare a schema for `children`; it replaces the default and keeps its input, output, defaults and transforms.
+```tsx example=v4/guides/react-values-arktype.tsx
+import { defineResourceLayout } from '@jfdevelops/react-layout';
+import {
+  reactElement,
+  reactNode,
+} from '@jfdevelops/react-layout-adapter-arktype';
+import { type } from 'arktype';
 
-```tsx
-props: { custom: { children: z.object({ label: z.string() }) } },
-render: ({ children }) => <p>{children.label}</p>,
-```
-
-## React values and adapters
-
-React nodes and elements are not described by ordinary schema libraries, so the React Layout adapter packages provide `reactNode()` and `reactElement()` in the native style of each library. Install only the adapter for the library you use.
-
-```npm
-npm i @jfdevelops/react-layout-adapter-zod@1.0.0 zod
-# or
-npm i @jfdevelops/react-layout-adapter-valibot@1.0.0 valibot
-npm i @jfdevelops/react-layout-adapter-arktype@1.0.0 arktype
-npm i @jfdevelops/react-layout-adapter-effect@1.0.0 effect
-```
-
-```pnpm
-pnpm add @jfdevelops/react-layout-adapter-zod@1.0.0 zod
-# or
-pnpm add @jfdevelops/react-layout-adapter-valibot@1.0.0 valibot
-pnpm add @jfdevelops/react-layout-adapter-arktype@1.0.0 arktype
-pnpm add @jfdevelops/react-layout-adapter-effect@1.0.0 effect
-```
-
-```yarn
-yarn add @jfdevelops/react-layout-adapter-zod@1.0.0 zod
-# or
-yarn add @jfdevelops/react-layout-adapter-valibot@1.0.0 valibot
-yarn add @jfdevelops/react-layout-adapter-arktype@1.0.0 arktype
-yarn add @jfdevelops/react-layout-adapter-effect@1.0.0 effect
-```
-
-```bun
-bun add @jfdevelops/react-layout-adapter-zod@1.0.0 zod
-# or
-bun add @jfdevelops/react-layout-adapter-valibot@1.0.0 valibot
-bun add @jfdevelops/react-layout-adapter-arktype@1.0.0 arktype
-bun add @jfdevelops/react-layout-adapter-effect@1.0.0 effect
-```
-
-Each adapter has `react` and its schema library as peer dependencies, and depends only on the shared `@jfdevelops/react-layout-adapters` factory. The package guidance is in [Companion packages](../installation.md#companion-packages). Each helper returns the library's own schema type, so ordinary composition works:
-
-```ts
-// Zod
-const content = z.object({
-  body: reactNode(),
-  icons: z.array(reactElement()),
-  footer: reactNode().optional(),
+const { createResourceLayout } = defineResourceLayout({
+  resources: ['users'],
+  options: {
+    title: type('string'),
+    description: reactNode(),
+    icon: reactElement(),
+  },
+  layout: {
+    props: {
+      include: {
+        title: true,
+        description: true,
+        // The helpers have no `.optional()`, so mark the include optional.
+        icon: 'optional',
+      },
+    },
+    render: ({ title, description, icon }) => (
+      <main>
+        <h1>
+          {icon}
+          {title}
+        </h1>
+        {description}
+      </main>
+    ),
+  },
 });
 
-// Valibot
-const content = v.object({
-  body: reactNode(),
-  icons: v.array(reactElement()),
-  footer: v.optional(reactNode()),
+export const UsersPage = createResourceLayout({
+  resource: 'users',
+  title: 'Users',
+  description: <p>Manage users</p>,
 });
-
-// ArkType
-const content = type({
-  body: reactNode(),
-  icons: reactElement().array(),
-  'footer?': reactNode(),
-});
-
-// Effect: its helpers are Standard Schemas already, but a schema you compose
-// yourself is not, so convert it.
-const content = Schema.toStandardSchemaV1(
-  Schema.Struct({
-    body: reactNode(),
-    icons: Schema.Array(reactElement()),
-    footer: Schema.optional(reactNode()),
-  }),
-);
 ```
 
-What they accept:
+```tsx example=v4/guides/react-values-effect.tsx
+import { defineResourceLayout } from '@jfdevelops/react-layout';
+import {
+  reactElement,
+  reactNode,
+} from '@jfdevelops/react-layout-adapter-effect';
+import { Schema } from 'effect';
 
-- `reactElement()` infers `React.ReactElement` and uses `React.isValidElement`. It accepts `<Icon />`, including fragments, and rejects strings, portals, arbitrary objects and component functions such as `Icon`.
-- `reactNode()` infers `React.ReactNode`. It accepts strings, numbers, booleans, `null`, `undefined`, elements, portals and collections of nodes. On React 19 it also accepts bigint and promise-like nodes. Validation never invokes components or awaits promises. One-shot iterators such as generators must be materialized into an array first so validation cannot consume the children before React does.
-- A node schema permits empty content. Use a narrower schema if a slot must hold a visible value, or `children: 'required'` for the content slot.
+const { createResourceLayout } = defineResourceLayout({
+  resources: ['users'],
+  options: {
+    title: Schema.toStandardSchemaV1(Schema.String),
+    description: reactNode(),
+    icon: reactElement(),
+  },
+  layout: {
+    props: {
+      include: {
+        title: true,
+        description: true,
+        icon: 'optional',
+      },
+    },
+    render: ({ title, description, icon }) => (
+      <main>
+        <h1>
+          {icon}
+          {title}
+        </h1>
+        {description}
+      </main>
+    ),
+  },
+});
 
-### Writing an adapter for another library
+export const UsersPage = createResourceLayout({
+  resource: 'users',
+  title: 'Users',
+  description: <p>Manage users</p>,
+});
+```
 
-If your schema library has no adapter, build one with `createAdapter` from `@jfdevelops/react-layout-adapters`. Supply callbacks that wrap the provided React predicates in native schemas:
+## Validate without a schema library
 
-```ts
-import { createAdapter } from '@jfdevelops/react-layout-adapters';
+The built-in validators need no schema library. They are Standard Schemas, so they work wherever a schema does.
+
+| Validator | Accepts |
+| --- | --- |
+| `builtIn.string`, `number`, `boolean`, `unknown` | A string, a number other than `NaN`, a boolean, any value. |
+| `builtIn.callable` | A function, which includes a component. |
+| `builtIn.literal(...values)` | One of the listed values. |
+| `builtIn.array(item)` | An array whose items match `item`. |
+| `builtIn.tuple(...items)` | An array with exactly one item per schema, in order. |
+| `builtIn.record(item)` | An object whose values match `item`, under any keys. |
+| `builtIn.object(shape)` | An object with the given keys. |
+| `builtIn.union(...schemas)` | A value that matches any of the schemas. |
+
+Each has `.optional()`. `createPropValidator` makes your own from a function. The function receives `{ value, error }`, returns the validated value and throws `error('message')` to reject one. The thrown error becomes the `cause` of the `PropError`.
+
+```tsx example=v4/guides/built-in-validators.tsx
+import {
+  builtIn,
+  createPropValidator,
+  defineResourceLayout,
+  PropError,
+  validateProps,
+} from '@jfdevelops/react-layout';
+
+// A reusable validator that explains why a value was rejected.
+const slug = createPropValidator(({ value, error }) => {
+  if (typeof value !== 'string' || !/^[a-z0-9-]+$/.test(value)) {
+    throw error('Use lowercase letters, numbers and hyphens');
+  }
+
+  return value;
+});
+
+const { createResourceLayout } = defineResourceLayout({
+  resources: ['users'],
+  options: {
+    title: builtIn.string,
+    tags: builtIn.array(builtIn.string).optional(),
+    slug,
+  },
+  layout: {
+    props: {
+      include: {
+        title: true,
+        tags: 'optional',
+        slug: true,
+      },
+      custom: {
+        isCompact: createPropValidator(({ value }) => value === true),
+      },
+    },
+    render: ({ title, tags, slug: pageSlug, isCompact }) => (
+      <h1 data-slug={pageSlug} data-compact={isCompact}>
+        {title} {tags?.join(', ')}
+      </h1>
+    ),
+  },
+});
+
+export const UsersPage = createResourceLayout({
+  resource: 'users',
+  title: 'Users',
+  slug: 'users',
+});
+
+// Validate values with the same schemas outside a layout.
+export function readPageProps(input: Record<string, unknown>) {
+  try {
+    return validateProps(
+      {
+        title: builtIn.string,
+        slug,
+      },
+      input,
+    );
+  } catch (error) {
+    if (error instanceof PropError) {
+      // The path names the failing prop, such as "slug".
+      return {
+        failedAt: error.path,
+      };
+    }
+
+    throw error;
+  }
+}
+```
+
+Inline validator functions, without `createPropValidator`, are accepted by `defineComposableComponent` props only. In layout `props.custom`, wrap them with `createPropValidator`.
+
+## Reuse the prop schemas of another page
+
+`createPropsFromComponent(Page)` returns the prop schemas of a page, with `pick` and `omit` for choosing some of them. Pass the result as `custom` to another layout.
+
+```tsx example=v4/guides/props-from-component.tsx
+import {
+  createPropsFromComponent,
+  defineResourceLayout,
+} from '@jfdevelops/react-layout';
 import { z } from 'zod';
-import type { ReactElement, ReactNode } from 'react';
 
-export const { reactNode, reactElement } = createAdapter({
-  node: (check) => z.custom<ReactNode>(check).optional(),
-  element: (check) => z.custom<ReactElement>(check),
+const source = defineResourceLayout({
+  resources: ['users'],
+  layout: {
+    props: {
+      custom: {
+        title: z.string(),
+        pageSize: z.number().optional(),
+      },
+    },
+    render: ({ title }) => <h1>{title}</h1>,
+  },
+});
+
+export const UsersPage = source.createResourceLayout({
+  resource: 'users',
+  name: 'UsersPage',
+});
+
+// Reuse only the schemas you need on another page.
+const target = defineResourceLayout({
+  resources: ['users'],
+  layout: {
+    props: {
+      custom: createPropsFromComponent(UsersPage).pick('title'),
+    },
+    render: ({ title }) => <h2>{title}</h2>,
+  },
+});
+
+export const UserDetailPage = target.createResourceLayout({
+  resource: 'users',
+  name: 'UserDetailPage',
 });
 ```
 
-The factory preserves each callback's exact schema type and constructs a new schema each time a helper is called. Messages and optionality belong in the callbacks. The four published adapters use this same factory.
+## Handle a PropError
 
-## Errors
+A failed validation throws a `PropError`. Its message begins `Invalid prop "name": `, where `name` is the path to the failing value, such as `items.0.label` for a nested value. It also has `path`, `resource`, `layoutName`, `received`, `expected` and `issues`, and a `cause` only when the validator threw one, such as a `PropValidatorError`. The schema library's own failure is in `issues`.
 
-A failed prop throws a contextual `PropError`. Its `path`, `layoutName` and `resource` identify the failing prop, and `issues` retains every schema issue with its path prefixed by the prop name. The message reads `Invalid prop "<path>": <message>`, using the first issue's message. This holds for a missing required prop too.
+A `PropError` thrown while a page renders reaches React's error handling like any render error. To show something else, declare an `Error` state. See [Render states](../concepts/states.md#errors). `PropError` is not a `ReactLayoutError`.
 
-## Reusing component props
+## Validate outside a layout
 
-`createPropsFromComponent(Component)` extracts the prop schemas retained for a created component. Use `.pick(...)` or `.omit(...)` to reuse a subset. Implicit `children` appears in those schemas. `componentSlot({ props })` declares a prop that holds a nested component slot; a slot named `actions` is supplied and rendered as `Actions`.
+The functions the pages use are exported, so you can validate other values the same way.
 
-## Inspecting schemas
+| Function | Use |
+| --- | --- |
+| `validateProps(shape, props, context?)` | Validates each key in `shape` and returns the props with schema outputs. A key missing from `props` is validated as `undefined`, so optional schemas and defaults work. Keys not in `shape` pass through. Throws a `PropError`. The optional `context` names a `layoutName` and `resource` for the error. |
+| `isStandardSchema(value)` | `true` when a value is a Standard Schema. |
+| `resolvePropDefinitionValues(record)` | Returns a copy of a record where every entry that is a schema becomes `undefined`. Used to read the plain values from a mix of schemas and values. |
+| `isComponentSlot(value)` | `true` when a definition came from `componentSlot`. |
 
-The devtools show each prop's type, schema vendor and requirement without validating anything. Predicate-based schemas such as `reactNode()` carry a name so they appear as `ReactNode`; unknown schemas show `unknown`. See [Develop and debug](./develop-and-debug.md).
+The built-in validators example above ends with `validateProps` used outside a layout.
 
 ## Next steps
 
-- [Render states](./render-states.md) uses `props.custom` for per-state props.
-- [Reusable helpers](./reusable-helpers.md) selects option schemas into typed functions.
-- [Troubleshooting](./troubleshooting.md) explains common validation errors.
+- [Add render states](./render-states.md)
+- [Adapters](../plugins/adapters.md) lists every adapter export
+- [PropError](../errors/prop.md) and [PropValidatorError](../errors/prop-validator.md)

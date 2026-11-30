@@ -1,53 +1,84 @@
 ---
 title: Overview
-description: Define typed resource layouts, compose page states, and render React pages.
+description: What React Layout does, when to use it, and how its packages fit together.
 order: 10
 ---
 
-React Layout turns a shared page design into typed components for each resource in your application. Define the resource vocabulary, schemas, and composables once. Build reusable page chrome from those primitives, then let each resource own its content, loading, error, and detail states.
+React Layout turns one shared page design into typed React components, one for each area of your application. You declare the areas, the values a page can be given and the markup. The library returns components whose props, names and state variants TypeScript infers from that declaration and that are validated when they render.
 
-## Start here
+## A small example
 
-1. [Installation](./installation.md): add the library and any companion packages.
-2. [Quick start](./quick-start.md): define a layout and render a resource page.
-3. [TypeScript](./typescript.md): what is inferred and which type helpers to use.
+This definition declares two resources, one option and a layout that shows the option. `createResourceLayout` returns a React component for a single resource.
 
-Use the guides below as you add props, states, composables, and routing.
+```tsx example=v4/quick-start/step-1.tsx
+import { defineResourceLayout } from '@jfdevelops/react-layout';
+import { z } from 'zod';
 
-## Guides and examples
+const { createResourceLayout } = defineResourceLayout({
+  resources: ['users', 'settings'],
+  options: {
+    title: z.string(),
+  },
+  layout: {
+    props: {
+      include: {
+        title: true,
+      },
+    },
+    render: ({ title, children }) => (
+      <main>
+        <h1>{title}</h1>
+        {children}
+      </main>
+    ),
+  },
+});
 
-- [Standard Schema](./standard-schema.md): schema integration and validation support.
-- [Runtime errors](./errors/layout-configuration.md): configuration failures and how to resolve them; the Errors section lists every error for this release.
+export const UsersPage = createResourceLayout({
+  resource: 'users',
+  name: 'UsersPage',
+  title: 'Users',
+});
+```
 
-[Shared factory](./guides/shared-factory.md) and [Resource routing](./guides/resource-routing.md) show a larger application organized around reusable page chrome and resource-local states. They are adapted from [glammed-by-arielie PR #65](https://github.com/jfdevelops/glammed-by-arielie/pull/65).
+`UsersPage` is a normal React component. TypeScript knows that `resource` must be `'users'` or `'settings'` and that `title` is required, and the page checks the value of `title` against its schema every time it renders.
 
-## Vocabulary
+## What you get
 
-| Term | Purpose |
+- Typed pages. Resource keys, option values, component names and state names are inferred from your definition.
+- Validated values. Options and props use Standard Schema, so Zod, Valibot, ArkType, Effect and others work, and bad values fail with an error that names the prop.
+- State variants. A page can have `Loading`, `Error`, `NotFound` and your own states, each a typed component, such as `<UsersPage.Loading />`.
+- Consistent markup. Composables are named slots that every page fills in the same way.
+- Typed lookups for routers. A resource config maps resources to the components a router needs.
+
+## What it does not do
+
+React Layout does not route, fetch data or manage forms. It gives your router and your pages typed building blocks. Keep data queries and resource-specific content in your own components and render them inside the pages.
+
+## When to use it
+
+Use it when many pages share one structure, such as an admin area where every resource has a header, a breadcrumb, a loading view and an error view. A single page that is unlike any other does not need it.
+
+## Packages
+
+| Package | Purpose |
 | --- | --- |
-| Resource | A typed application key, such as `services` or `builder.homepage`. |
-| Option | A schema-backed value used when creating a page, such as its title. |
-| Composable | A named component wrapping a UI primitive or a reusable state. |
-| Render state | A named page variant, such as `default`, `Loading`, or `Detail`. |
-| Resource config | A tree mapping resources and branches to route component slots. |
-| Hosted surface | A separate layout family attached to a resource, such as a detail pane. |
+| `@jfdevelops/react-layout` | The library. Installing it also installs the validator, composables and devtools-core packages. |
+| `@jfdevelops/react-layout-adapter-zod`, `-valibot`, `-arktype`, `-effect` | React node and element schemas for each schema library. See [Adapters](./plugins/adapters.md). |
+| `@jfdevelops/react-layout-composable-navigation`, `-copy`, `-actions`, `-access`, `-breadcrumb` | Preset composables that carry their own props. See [Preset composables](./plugins/presets.md). |
+| `@jfdevelops/react-layout-devtools-react`, `-vite` | A development inspector and its Vite plugin. See [Devtools](./plugins/devtools.md). |
 
-## Find a guide
+[Installation](./installation.md) lists what each package needs.
 
-- [Resources and layouts](./guides/resource-layouts.md): resource trees, naming, namespaces, and persistent shells.
-- [Props and validation](./guides/props-and-validation.md): creation-time options and component-time values.
-- [Composables and presets](./guides/composables-and-presets.md): reuse your design system and preset contracts.
-- [Render states](./guides/render-states.md): compose, inherit, and derive state definitions.
-- [Route components](./guides/route-components.md): config fragments, lookups, and shared renderers.
-- [Lazy loading](./guides/lazy-loading.md): module boundaries, download fallbacks, errors, and preloading.
-- [Hosted surfaces](./guides/hosted-surfaces.md): panes and overlays with their own contracts.
-- [Reusable helpers](./guides/reusable-helpers.md): functions sharing your schemas and resources.
-- [Develop and debug](./guides/develop-and-debug.md): inspect and preview layouts.
-- [Troubleshooting](./guides/troubleshooting.md) and [Migration](./guides/migration.md).
-- [API reference](./reference/index.md): generated from the public TypeScript entry point.
+## Where to start
 
-## Plugins and devtools
+1. [Installation](./installation.md) adds the library and a schema library.
+2. [Quick start](./quick-start.md) puts a first page on screen.
+3. [Build an admin area](./tutorial.md) builds a small multi-file application.
+4. [Resources, layouts and pages](./concepts/layouts.md) explains the model behind it.
 
-- [Adapters](./plugins/adapters.md): React value schemas for ArkType, Zod, Valibot, and Effect.
-- [Composables](./plugins/composables.md): named slots and preset contracts.
-- [Devtools](./devtools.md): the React inspector and Vite integration.
+## Next steps
+
+- [Installation](./installation.md)
+- [Quick start](./quick-start.md)
+- [Resources, layouts and pages](./concepts/layouts.md)

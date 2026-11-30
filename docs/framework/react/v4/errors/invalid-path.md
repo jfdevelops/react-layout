@@ -1,25 +1,32 @@
 ---
 title: InvalidPathError
-description: When InvalidPathError occurs and how to resolve it.
-order: 20
+description: A path does not exist in the resource config.
+order: 70
 ---
 
-A lookup or path builder receives an unavailable path, a malformed segment, or a path that does not resolve to a configured component.
+`InvalidPathError` is thrown when a lookup, a selection or a path argument names a path the config does not support.
 
 ## Identify the error
 
-The error code is `invalidPath`. This class belongs to the `ReactLayoutError` hierarchy.
+- Code: `invalidPath`. Scope: `path`.
+- It extends `ReactLayoutError`, so it also has `scope`, `context`, `renderMessage()` and `toJSON()`. See [Troubleshooting](../guides/troubleshooting.md#how-errors-are-reported).
+- Context: `path`, and optionally `reason` and `validPaths`.
+- Message: `[path]: Path "users.missing.component" is not available.` followed by the reason and the available paths when there are any.
 
-## Resolve the error
+## When it is thrown
 
-Use a declared path; check the error context for the available paths and reason.
+- `getComponent` or `createGetComponent` receives a path where a segment is not configured, or follows a value that is not a config branch.
+- `forPaths` is called with no path, or with a path that is not in the config.
+- A renderer selection, a `forPath` scope or `path.capitalize(path)` names a path that is not available.
+- A component built with `forPaths` is asked for a path it was not built for.
 
-## Release scope
+## Fix it
 
-This page describes `@jfdevelops/react-layout@4.1.0`. The behavior is based on the error definitions and their call sites in [the tagged source](https://github.com/jfdevelops/react-layout/blob/%40jfdevelops%2Freact-layout%404.1.0/packages/core/src/errors/invalid-path.ts).
+1. Compare the path with the paths in the message and with your config.
+2. Use a path with the right depth. A type error usually shows the valid next segment.
 
 ## Next steps
 
+- [Connect resources to routes](../guides/route-components.md)
+- [Share one renderer across routes](../guides/renderers.md)
 - [Troubleshooting](../guides/troubleshooting.md)
-- [Standard Schema](../standard-schema.md)
-- [API reference](../reference/index.md)

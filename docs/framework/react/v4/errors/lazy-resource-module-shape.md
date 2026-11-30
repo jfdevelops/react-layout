@@ -1,25 +1,29 @@
 ---
 title: LazyResourceModuleShapeError
-description: When LazyResourceModuleShapeError occurs and how to resolve it.
-order: 140
+description: A lazy module does not export exactly one matching page, state or component.
+order: 200
 ---
 
-A loaded lazy module exports zero or multiple matching library-defined layouts, render states, or scoped components.
+`LazyResourceModuleShapeError` is thrown when the module a lazy entry loads has no matching export, or more than one.
 
 ## Identify the error
 
-The error code is `lazyResourceModuleShape`. This class belongs to the `ReactLayoutError` hierarchy.
+- Code: `lazyResourceModuleShape`. It extends `LayoutConfigurationError`.
+- Properties: `resource` and `received`, the number of matching exports it found.
+- Message: `Lazy module "settings" must export exactly one matching component or state; received 2`.
 
-## Resolve the error
+## When it is thrown
 
-Export exactly one matching definition. Inspect resource and received for the module label and number of matching exports.
+- A lazy page's module exports no library-created page, or several.
+- A lazy state's module exports no state created by `createRenderState`, or several.
+- A lazy scoped content module exports no render function, component or created state, or several.
 
-## Release scope
+## Fix it
 
-This page describes `@jfdevelops/react-layout@4.1.0`. The behavior is based on the error definitions and their call sites in [the tagged source](https://github.com/jfdevelops/react-layout/blob/%40jfdevelops%2Freact-layout%404.1.0/packages/core/src/errors/lazy-resource-error.ts).
+1. Export exactly one matching value from the module, and move the others into other modules.
 
 ## Next steps
 
+- [Load pages and states lazily](../guides/lazy-loading.md)
+- [LazyResourceStateNotFoundError](./lazy-resource-state-not-found.md)
 - [Troubleshooting](../guides/troubleshooting.md)
-- [Standard Schema](../standard-schema.md)
-- [API reference](../reference/index.md)

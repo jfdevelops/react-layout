@@ -1,29 +1,33 @@
 ---
 title: PropError
-description: When PropError occurs and how to resolve it.
-order: 130
+description: A prop is missing or fails its schema when a page renders or a preset is created.
+order: 110
 ---
 
-A required prop is missing or a supplied prop fails its definition during runtime validation.
+`PropError` is thrown when a value fails the schema that describes it. A page throws it while it renders, and the preset composables of a page throw it when the page is created.
 
 ## Identify the error
 
-The error code is `invalidProp`. This error belongs to the validator package and is not part of the `ReactLayoutError` hierarchy.
+- Code: `invalidProp`. It comes from the validator package and is not a `ReactLayoutError`.
+- Properties: `layoutName`, `path`, `resource`, `received`, `expected` and `issues`. `cause` is set only when the validator that rejected the value threw one, such as a `PropValidatorError` from `createPropValidator`. Details from a schema library are in `issues`.
+- Message: `Invalid prop "<path>": <message>`. `path` is the prop name, followed by the path inside the value when there is one, such as `items.0.label`.
 
-## Read schema issues
+## When it is thrown
 
-For Standard Schema definitions, `issues` retains the validation issues and their paths. Callers supply schema input values; validation returns parsed output values to the render callback. Async validation is a `TypeError`, not a normal validation issue.
+- A page renders with a value that fails its option or custom prop schema, including a value you gave when you created the page.
+- A required include has no value.
+- A preset composable prop is missing or wrong when you call `createResourceLayout`.
+- `validateProps` is called directly with a value that fails.
 
-## Resolve the error
+## Fix it
 
-Inspect path, layoutName, resource, received and expected to locate the invalid value. Correct the input or its definition.
-
-## Release scope
-
-This page describes `@jfdevelops/react-layout@4.1.0`. The behavior is based on the error definitions and their call sites in [the tagged source](https://github.com/jfdevelops/react-layout/blob/%40jfdevelops%2Freact-layout%404.1.0/packages/validators/src/prop-error.ts).
+1. Read `path`, `resource` and `layoutName` to find the value. Read `issues` for each failure, with its path.
+2. Supply the missing value or correct the wrong one, or change the schema so it allows the value.
+3. Schemas must be synchronous. An async schema throws a `TypeError` instead. See [TypeError](./type.md).
 
 ## Next steps
 
+- [Options and props](../concepts/props.md#when-validation-runs)
+- [Add props and validate them](../guides/props-and-validation.md#handle-a-properror)
+- [PropValidatorError](./prop-validator.md)
 - [Troubleshooting](../guides/troubleshooting.md)
-- [Standard Schema](../standard-schema.md)
-- [API reference](../reference/index.md)

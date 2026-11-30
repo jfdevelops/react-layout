@@ -1,25 +1,30 @@
 ---
 title: InvalidSubResourceError
-description: When InvalidSubResourceError occurs and how to resolve it.
-order: 40
+description: A value is not a sub-resource configured for its resource.
+order: 60
 ---
 
-A nested lookup requests an unknown sub-resource or supplies an invalid sub-resource value.
+`InvalidSubResourceError` is thrown when a lookup names a sub-resource that the resource does not have.
 
 ## Identify the error
 
-The error code is `invalidSubResource`. This class belongs to the `ReactLayoutError` hierarchy.
+- Code: `invalidSubResource`. Scope: `subResource`.
+- It extends `ReactLayoutError`, so it also has `scope`, `context`, `renderMessage()` and `toJSON()`. See [Troubleshooting](../guides/troubleshooting.md#how-errors-are-reported).
+- Context: `subResource` (the rejected value), and optionally `resource`, `reason` and `validSubResources`.
+- Message: `[subResource]: Sub-resource "members" for resource "teams" is not available. Available sub-resources are settings or permissions.`
 
-## Resolve the error
+## When it is thrown
 
-Use a sub-resource declared beneath the selected resource.
+- `getComponent` receives a `subResource` that is not configured under the resource.
+- A path getter or a `forPaths` component receives a `subResource` that is not a configured slug, or that is not a slug or a nested `{ value, subResource }` object.
 
-## Release scope
+## Fix it
 
-This page describes `@jfdevelops/react-layout@4.1.0`. The behavior is based on the error definitions and their call sites in [the tagged source](https://github.com/jfdevelops/react-layout/blob/%40jfdevelops%2Freact-layout%404.1.0/packages/core/src/errors/invalid-sub-resource.ts).
+1. Use one of the available sub-resources, or add it to the config.
+2. Narrow route parameters with `isSubResourceKey` before the lookup.
 
 ## Next steps
 
+- [Connect resources to routes](../guides/route-components.md#narrow-a-route-parameter)
+- [InvalidResourceError](./invalid-resource.md)
 - [Troubleshooting](../guides/troubleshooting.md)
-- [Standard Schema](../standard-schema.md)
-- [API reference](../reference/index.md)
