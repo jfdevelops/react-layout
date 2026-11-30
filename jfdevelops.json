@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generator": {
     "package": "@jfdevelops/cli",
-    "version": "0.9.0"
+    "version": "0.11.0"
   },
   "project": {
     "name": "view-map-workspace",
@@ -194,7 +194,7 @@
       "required": true,
       "source": {
         "package": "@jfdevelops/skills",
-        "version": "0.2.0",
+        "version": "867ed36cdb3091813caa2debdf4a2b84f3fef22f",
         "path": "./skills/jf-coding-conventions"
       }
     },
@@ -203,8 +203,53 @@
       "required": true,
       "source": {
         "package": "@jfdevelops/skills",
-        "version": "0.2.0",
+        "version": "867ed36cdb3091813caa2debdf4a2b84f3fef22f",
         "path": "./skills/jf-docs"
+      }
+    },
+    {
+      "name": "jf-docs-analyze",
+      "required": true,
+      "source": {
+        "package": "@jfdevelops/skills",
+        "version": "867ed36cdb3091813caa2debdf4a2b84f3fef22f",
+        "path": "./skills/jf-docs-analyze"
+      }
+    },
+    {
+      "name": "jf-docs-plan",
+      "required": true,
+      "source": {
+        "package": "@jfdevelops/skills",
+        "version": "867ed36cdb3091813caa2debdf4a2b84f3fef22f",
+        "path": "./skills/jf-docs-plan"
+      }
+    },
+    {
+      "name": "jf-docs-review",
+      "required": true,
+      "source": {
+        "package": "@jfdevelops/skills",
+        "version": "867ed36cdb3091813caa2debdf4a2b84f3fef22f",
+        "path": "./skills/jf-docs-review"
+      }
+    },
+    {
+      "name": "jf-docs-standards",
+      "required": true,
+      "source": {
+        "package": "@jfdevelops/skills",
+        "version": "867ed36cdb3091813caa2debdf4a2b84f3fef22f",
+        "path": "./skills/jf-docs-standards"
+      }
+    },
+    {
+      "name": "jf-docs-write",
+      "required": true,
+      "source": {
+        "package": "@jfdevelops/skills",
+        "version": "867ed36cdb3091813caa2debdf4a2b84f3fef22f",
+        "path": "./skills/jf-docs-write"
       }
     },
     {
@@ -212,7 +257,7 @@
       "required": true,
       "source": {
         "package": "@jfdevelops/skills",
-        "version": "0.2.0",
+        "version": "867ed36cdb3091813caa2debdf4a2b84f3fef22f",
         "path": "./skills/jf-git"
       }
     },
@@ -221,7 +266,7 @@
       "required": true,
       "source": {
         "package": "@jfdevelops/skills",
-        "version": "0.2.0",
+        "version": "867ed36cdb3091813caa2debdf4a2b84f3fef22f",
         "path": "./skills/jf-naming-conventions"
       }
     }
@@ -236,12 +281,124 @@
       "sha256": "6b6453d70c6668af56e11012bf9743abca4815bd0cb4d940a918128913cd1dcb"
     },
     {
+      "path": ".agents/skills/jf-docs-analyze/SKILL.md",
+      "owner": {
+        "type": "skill",
+        "name": "jf-docs-analyze"
+      },
+      "sha256": "74f4806559356a9fdf5a280c55edb4d584c9c7a3b6a411e685fe3dad2bd9deb1"
+    },
+    {
+      "path": ".agents/skills/jf-docs-plan/SKILL.md",
+      "owner": {
+        "type": "skill",
+        "name": "jf-docs-plan"
+      },
+      "sha256": "4cb9c71082e6c90a0e1f3f10e5969f53f5c3247b247cf4c8dd9c47730f6d0246"
+    },
+    {
+      "path": ".agents/skills/jf-docs-review/SKILL.md",
+      "owner": {
+        "type": "skill",
+        "name": "jf-docs-review"
+      },
+      "sha256": "00e53257e3db0dd3ac9ea65b67b67f4d1abc5e67d6c52cabe775cb655b3d3eee"
+    },
+    {
+      "path": ".agents/skills/jf-docs-review/references/documentation-quality.md",
+      "owner": {
+        "type": "skill",
+        "name": "jf-docs-review"
+      },
+      "sha256": "49b7ba5ca835f7aa44738c54ea95344ec4b57ffb581a4251d2ce0c65f199c26f"
+    },
+    {
+      "path": ".agents/skills/jf-docs-review/references/technical-accuracy.md",
+      "owner": {
+        "type": "skill",
+        "name": "jf-docs-review"
+      },
+      "sha256": "f8bbacfc93efb12b2a6e80c5b500bb37ff357e0dfeb506362d3f68456ea50a85"
+    },
+    {
+      "path": ".agents/skills/jf-docs-standards/SKILL.md",
+      "owner": {
+        "type": "skill",
+        "name": "jf-docs-standards"
+      },
+      "sha256": "9dc1f2122dc3afc83f8c5fde01621b4fb53d02cac3295848ac608e345446c6c8"
+    },
+    {
+      "path": ".agents/skills/jf-docs-standards/references/formatting.md",
+      "owner": {
+        "type": "skill",
+        "name": "jf-docs-standards"
+      },
+      "sha256": "a64a1f82a18a08d8ed1807e28bc12519ab8f0cddcbc673f0e3a72368a0b26b9b"
+    },
+    {
+      "path": ".agents/skills/jf-docs-standards/references/layout.md",
+      "owner": {
+        "type": "skill",
+        "name": "jf-docs-standards"
+      },
+      "sha256": "42e8edc3870d07ff609ee2fe0020691caab0b9b70fa9d55c85845d19b29d716f"
+    },
+    {
+      "path": ".agents/skills/jf-docs-standards/references/versioning.md",
+      "owner": {
+        "type": "skill",
+        "name": "jf-docs-standards"
+      },
+      "sha256": "aa7459c1c6b4673f0a30d847e19c022c1661e9845025092dedb4265106670d76"
+    },
+    {
+      "path": ".agents/skills/jf-docs-write/SKILL.md",
+      "owner": {
+        "type": "skill",
+        "name": "jf-docs-write"
+      },
+      "sha256": "8b2ca1131bf743f819c2a41345062f3cddd4404860a84ba7a9f1ca033efbcd80"
+    },
+    {
+      "path": ".agents/skills/jf-docs-write/references/explanations.md",
+      "owner": {
+        "type": "skill",
+        "name": "jf-docs-write"
+      },
+      "sha256": "431edf297fd446e9dab9d85b1099341a4d9430d67a4a5644603af8360a230d03"
+    },
+    {
+      "path": ".agents/skills/jf-docs-write/references/guides.md",
+      "owner": {
+        "type": "skill",
+        "name": "jf-docs-write"
+      },
+      "sha256": "1c66c3994865cde32560f435d7e6fa16098a186688ccfe6af316d5590db82d59"
+    },
+    {
+      "path": ".agents/skills/jf-docs-write/references/reference.md",
+      "owner": {
+        "type": "skill",
+        "name": "jf-docs-write"
+      },
+      "sha256": "cf748026e52e719bf04acbf606988a225a0bf0fac6757982571532f239b69bc6"
+    },
+    {
+      "path": ".agents/skills/jf-docs-write/references/tutorials.md",
+      "owner": {
+        "type": "skill",
+        "name": "jf-docs-write"
+      },
+      "sha256": "f7633f881806cd4f5bdbf1c5924fe9e1822f09992617c0843d09d98d1adb3d3c"
+    },
+    {
       "path": ".agents/skills/jf-docs/SKILL.md",
       "owner": {
         "type": "skill",
         "name": "jf-docs"
       },
-      "sha256": "de7e386750435dce2ede1d7413d09f7900f33694500dbd3a170d77b8e862646b"
+      "sha256": "8e2a85973279533ad825784773b87b2e4de6058d7143236c642f2f4904e6fcd5"
     },
     {
       "path": ".agents/skills/jf-git/SKILL.md",
@@ -292,12 +449,52 @@
       "sha256": "cd8184f448d4bb38964fd7d28713a8926db25f47ed93d402bad328e61050f602"
     },
     {
+      "path": ".claude/skills/jf-docs-analyze/SKILL.md",
+      "owner": {
+        "type": "skill",
+        "name": "jf-docs-analyze"
+      },
+      "sha256": "15b225f11c756e45e604c269605c48b60d7a50e9beb16d53bd22d65d9e813492"
+    },
+    {
+      "path": ".claude/skills/jf-docs-plan/SKILL.md",
+      "owner": {
+        "type": "skill",
+        "name": "jf-docs-plan"
+      },
+      "sha256": "c2ad860e61d8d9d02be49af7a3e29129c87258c1f8a16676570b7c510e55c8f7"
+    },
+    {
+      "path": ".claude/skills/jf-docs-review/SKILL.md",
+      "owner": {
+        "type": "skill",
+        "name": "jf-docs-review"
+      },
+      "sha256": "c814d687a5c54cd861d809ce3f7ba49c28ce01fa25ef29f58edef41b74f8e39a"
+    },
+    {
+      "path": ".claude/skills/jf-docs-standards/SKILL.md",
+      "owner": {
+        "type": "skill",
+        "name": "jf-docs-standards"
+      },
+      "sha256": "6112e2ed2597ff804ba6d06f8940d76273c3baef4256794d5e34a8e05423f039"
+    },
+    {
+      "path": ".claude/skills/jf-docs-write/SKILL.md",
+      "owner": {
+        "type": "skill",
+        "name": "jf-docs-write"
+      },
+      "sha256": "f6f97ec048e7a716198f1f4d349b502274516767ea44a18db29257d2d34e9735"
+    },
+    {
       "path": ".claude/skills/jf-docs/SKILL.md",
       "owner": {
         "type": "skill",
         "name": "jf-docs"
       },
-      "sha256": "c32e325dd582a60122392c1317435226a49b42dadd88d1a4548384dda7c7e783"
+      "sha256": "7c278bf854b8dd8aa6f87a81dff98f2369ff0cb1cc382b25afeb6597c2edd6aa"
     },
     {
       "path": ".claude/skills/jf-git/SKILL.md",
