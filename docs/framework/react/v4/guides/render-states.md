@@ -1,23 +1,25 @@
 ---
-title: Render states
-description: Add Loading, Error, NotFound and custom states to a page, share them, and derive new states from old ones.
-order: 40
+title: Add render states
+description: Declare Loading, Error and custom states, write them in their own files, reuse and derive them, and handle render errors.
+order: 30
 ---
 
-A render state is a named variant of a page. A page always has a `default` state. Any other key you add becomes a typed component attached to the page, such as `<Users.Loading />`.
+A state is a named variant of a page, such as `<UsersPage.Loading />`. This guide shows how to write states, share them and handle errors. [Render states](../concepts/states.md) explains what a state is.
 
 In this guide you will:
 
-- declare states inline and as separate building blocks
+- declare states inline and in their own files
+- handle render errors with an `Error` state
 - reuse one state inside another
 - derive a state from an existing one
-- share a shell across states
+- share chrome across states
+- defer or lazy-load a state
 
 ## Declare states inline
 
-Set `layout.render` to an object. `default` is required and becomes the plain component. Every other key gets its own props and composables.
+Set `layout.render` to an object. `default` is required and becomes the page. Every other key gets its own props and composables.
 
-```tsx
+```tsx example=v4/render-states.tsx
 import { z } from 'zod';
 import { defineResourceLayout } from '@jfdevelops/react-layout';
 
@@ -40,9 +42,7 @@ const { createResourceLayout } = defineResourceLayout({
       Error: {
         props: {
           custom: {
-            error: z.object({
-              message: z.string(),
-            }),
+            error: z.instanceof(Error),
           },
         },
         render: ({ error }) => <p>{error.message}</p>,
@@ -69,36 +69,103 @@ export function UsersScreen() {
 }
 ```
 
-State names `default`, `Loading`, `Error` and `NotFound` are suggested by the editor, and you can add your own. Each state keeps its own props separate from the default component's props.
+Each state declares its own `props`. `Loading` and `NotFound` above declare none, so `<Users.Loading />` takes no values. The state names `default`, `Loading`, `Error` and `NotFound` are suggested by the editor, and you can add your own.
 
-> **Note:** With `namespace: true` the default component is `Users.Root` instead of `Users`. See [Resources and layouts](./resource-layouts.md#component-namespaces).
+## Write a state in its own file
 
-## Declare states as building blocks
+A shared factory returns `createRenderState`. It builds a state that imports only the factory, so a state can live in its own file. Spread the result into a render map.
 
-`createDefinedResourceLayout` returns `createRenderState`. Use it to write each state in its own file and combine them with object spread.
+```tsx example=v4/split-definitions.tsx
+import { z } from 'zod';
+import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
 
-```tsx
+const { createRenderState, defineResourceLayout } = createDefinedResourceLayout(
+  {
+    resources: ['users'],
+    options: {
+      title: z.string(),
+    },
+    composables: (create) => ({
+      Layout: create({
+        name: 'PageLayout',
+      }),
+    }),
+  },
+);
+
 export const Loading = createRenderState({
   state: 'Loading',
-  props: { include: { title: true } },
+  props: {
+    include: {
+      title: true,
+    },
+  },
   render: ({ title }) => <p>Loading {title}…</p>,
 });
 
-defineResourceLayout({ render: { default: Page, ...Loading } });
+export const usersLayout = defineResourceLayout({
+  render: {
+    default: () => <p>Users</p>,
+    ...Loading,
+  },
+});
 ```
 
-Render callbacks receive their state's props first and a context second. The context holds `composables`, `resources` (with `resources.current`) and `state`, the name of the state being rendered. A callback also receives `children` automatically.
+A callback receives the state's props first and a context second. The context holds `composables`, `resources` (with `resources.current`) and `state`, the name of the state being rendered.
 
-Two variants load work later:
+## Handle render errors
 
-- `createRenderState.defer(...)` makes a Suspense-deferred inline state.
-- `createRenderState.lazy(() => import('./audit.state'))` makes a real code-split state. The module must have exactly one named export created by `createRenderState`. See [Lazy loading](./lazy-loading.md).
+When the layout declares an `Error` state, the default state renders inside an error boundary. A failure while it renders shows the `Error` state, which receives an `error` and a `retry` function. Declare `error` in the state's `props.custom` to type it. `retry` is in the render context and renders the page again.
+
+```tsx example=v4/guides/error-state.tsx
+import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
+import { z } from 'zod';
+
+const { createRenderState, defineResourceLayout } = createDefinedResourceLayout(
+  {
+    resources: ['reports'],
+  },
+);
+
+// A shared Error state: `error` is the wrapped failure and `retry` renders again.
+const ErrorState = createRenderState({
+  state: 'Error',
+  props: {
+    custom: {
+      error: z.instanceof(Error),
+    },
+  },
+  render: ({ error }, { retry }) => (
+    <div role='alert'>
+      <p>{error.message}</p>
+      <button type='button' onClick={retry}>
+        Try again
+      </button>
+    </div>
+  ),
+});
+
+const { createResourceLayout } = defineResourceLayout({
+  render: {
+    default: () => {
+      throw new Error('The report data is missing');
+    },
+    ...ErrorState,
+  },
+});
+
+export const ReportsPage = createResourceLayout({
+  resource: 'reports',
+});
+```
+
+For a render failure, `error` is a `ResourceRenderError` and the original error is its `cause`. Failures inside other named states, such as `Loading`, are not caught by the `Error` state. See [Render states](../concepts/states.md#errors).
 
 ## Use one state inside another
 
-A created state is also a composable. Call `asComposable` to pick which props it inherits from the state that contains it.
+A created state is also a composable. Call `asComposable` to choose which props it inherits from the state that contains it.
 
-```tsx
+```tsx example=v4/state-composables.tsx
 import { z } from 'zod';
 import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
 
@@ -148,7 +215,7 @@ How inheritance works:
 - `states.Message` is already a composable. `asComposable({ props: { include } })` chooses which props come from the containing state.
 - With no `include`, nothing is inherited. Required props you did not inherit must be passed in JSX, and explicit JSX values win over inherited ones.
 - References resolve when rendered, so they keep the current resource, hooks and any deferred or lazy loading.
-- On a bound `defineResourceLayout` the callback is the flat `composables` property. On the unbound API it is `layout.composables`.
+- On a shared factory's `defineResourceLayout` the callback is the flat `composables` property. On the unbound function it is `layout.composables`.
 
 > **Tip:** Declare the references in the layout-level `composables` callback. That avoids a TypeScript limitation with callback return inference inside reverse-mapped state entries. If a state needs `create` or its own dependencies, declare its composables with `createRenderState` instead.
 
@@ -156,7 +223,7 @@ How inheritance works:
 
 `createRenderState.fromState` reuses another state's prop contract and renders it through `composables.Ref`.
 
-```tsx
+```tsx example=v4/derived-states.tsx
 import { z } from 'zod';
 import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
 
@@ -193,150 +260,90 @@ export const Notice = createRenderState.fromState({
 });
 ```
 
-| Option          | Effect                                                                                  |
-| --------------- | --------------------------------------------------------------------------------------- |
-| no `include`    | Inherit every source prop, keeping validation, optionality and where it is supplied.    |
-| `include: {…}`  | Inherit a subset. `{}` inherits none. Excluded required props must be given to `Ref`.   |
-| `custom`        | Add validators. Replacing an inherited key gives the new state its own validator.       |
-| `composables`   | Add components to the new state. The name `Ref` is reserved.                            |
-| `lazy: true`    | Defer only `composables.Ref` through `React.lazy`. Defaults to `false`.                 |
+| Option | Effect |
+| --- | --- |
+| no `include` | Inherit every source prop, keeping validation, optionality and where it is supplied. |
+| `include: {…}` | Inherit a subset. `{}` inherits none. Excluded required props must be given to `Ref`. |
+| `custom` | Add validators. Replacing an inherited key gives the new state its own validator. |
+| `composables` | Add components to the new state. The name `Ref` is reserved. |
+| `lazy: true` | Defer only `composables.Ref` through `React.lazy`. Defaults to `false`. |
 
 Eager, deferred and lazy references all work, including further `fromState` derivation. The source renders with its original composables.
 
-## Derive from a created state directly
+## Share chrome across states
 
-Call `frame.createRenderState(...)` to bind `frame` as the source. It takes the same definition as `createRenderState.fromState`, without `ref`. Both forms expose the source as `composables.Ref`, inherit its prop contract when `include` is omitted, and allow local validators and composables. Derived states support the same shortcut, so you can derive further states from them.
+A state used through `asComposable()` sees the state that called it, so one shared state can render `Loading`, `Error` and the default page differently. The second argument of its render callback has `state`.
 
-```tsx example=v4/state-shortcuts.tsx
-import { z } from 'zod';
+Inline render maps know all their state names. Independent `createRenderState` definitions type the calling state as `string`, because anything may call them. When you create a shared state before its layout, bind the calling-state union with `createRenderState.forStates(...)`.
+
+```tsx example=v4/guides/for-states.tsx
 import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
 
 const factory = createDefinedResourceLayout({
-  resources: ['users', 'teams'],
-  options: {
-    title: z.string(),
-    description: z.string().optional(),
-  },
+  resources: ['users'],
+  composables: (create) => ({
+    Frame: create({
+      name: 'Frame',
+      wrapWith: 'section',
+    }),
+  }),
 });
 
-export const frame = factory.createRenderState({
-  state: 'Frame',
-  props: {
-    include: 'all',
-    custom: {
-      message: z.string().optional(),
-    },
-  },
-  render: ({ title, description, message, children }) => (
-    <main>
-      <h1>{title}</h1>
-      {description ? <p>{description}</p> : null}
-      {message ? <p>{message}</p> : null}
-      {children}
-    </main>
-  ),
-});
-
-const defaultState = frame.createRenderState({
-  state: 'default',
-  render: (_props, { composables: { Ref } }) => <Ref />,
-});
-
-const loadingState = frame.createRenderState({
-  state: 'Loading',
-  render: (_props, { composables: { Ref } }) => (
-    <Ref message='Loading users…' />
-  ),
-});
-
-const detailState = defaultState.as({
-  state: 'Detail',
-  displayName: 'DetailRender',
-});
-
-const { createResourceLayout } = factory.defineResourceLayout({
-  render: {
-    ...defaultState,
-    ...loadingState,
-    ...detailState,
-  },
-});
-
-export const Users = createResourceLayout({
-  resource: 'users',
-  title: 'Users',
-});
-
-export const optionSchemas = factory.options.pick('title', 'description').raw();
-export const messageSchema = frame.props.raw().message;
-export type Message = z.infer<typeof messageSchema>;
-```
-
-`props.include: 'all'` selects every available option and preset prop as if you had written `true` for each key. It preserves the schemas: `title` is required, while `description` still accepts omission. It does not make every prop optional. Use an explicit include map when a state needs fewer props or an optional override.
-
-For `fromState` and the instance shortcut, `'all'` also selects the source's custom props and available local preset props. This differs from omitting `include`: omission inherits the source's selection and supply rules, while `'all'` selects the entire available contract with `true`. Keep omission when you want the source's contract unchanged. An explicit `{}` continues to inherit no props.
-
-The `options` and `props` helpers read schemas, not current render values. In the example, `optionSchemas` preserves both option schema types and `Message` is inferred as `string | undefined`. See [Read and reuse schema definitions](./props-and-validation.md#read-and-reuse-schema-definitions) for accessor behavior and limitations.
-
-The shortcut and schema helpers are non-enumerable. Spreading a created state into a render map adds only its state entry. The names `options`, `props`, `createRenderState`, and `as` are reserved for these helpers.
-
-## Reuse a render function under another state name
-
-Use `.as()` when another state should render exactly like an existing one. Only `state` is required. Without `render`, the alias reuses the same render callback and composables, with the same prop contract. It receives its own state context when rendered.
-
-```tsx
-const detailRenderState = defaultState.as({
-  state: 'Detail',
-  displayName: 'DetailRender',
-});
-```
-
-`displayName` optionally sets the generated state component's React DevTools label. Omitting it uses the normal resource-layout/state name. This metadata does not rename or mutate the shared render function. Aliases keep the source's eager, deferred, or lazy-derived loading behavior, and support `.as()`, `.createRenderState()`, and schema accessors themselves.
-
-Provide `render` when you want to wrap or adjust the source. The override receives inferred inherited props and the source as `composables.Ref`, using the same reference behavior as `fromState`:
-
-```tsx
-const detailRenderState = defaultState.as({
-  state: 'Detail',
-  render: (props, { composables: { Ref } }) => (
-    <section>
-      <Ref {...props} />
-    </section>
-  ),
-});
-```
-
-Keep `.as()` for changing the state name, display name, or rendering. Use `.createRenderState()` or `createRenderState.fromState()` when you also need a different include selection, new custom validators, or local composables.
-
-## Share a shell across states
-
-The second argument of a state's render callback includes `state`. A shared state used through `asComposable()` sees the calling state, even through nested or lazy references.
-
-Inline render maps infer the union of their declared state names. Independent `createRenderState` definitions use `string`, because anything may call them. When you create a shared shell before its layout, bind the calling-state union with `createRenderState.forStates(...)`:
-
-```tsx
-const createState = createRenderState.forStates(
+// Bind the states that may call the shared frame.
+const createState = factory.createRenderState.forStates(
   'default',
   'Loading',
-  'Error',
   'NotFound',
 );
-const Shell = createState({
-  state: 'Layout',
+
+const Frame = createState({
+  state: 'Frame',
   render: ({ children }, { composables, state }) => (
-    <composables.Layout>
-      {state === 'Loading' ? <Skeleton /> : children}
-    </composables.Layout>
+    <composables.Frame>
+      {state === 'Loading' ? <p>Loading…</p> : children}
+    </composables.Frame>
   ),
+});
+
+const Users = createState({
+  state: 'default',
+  composables: () => ({
+    Page: Frame.asComposable(),
+  }),
+  render: (_props, { composables }) => (
+    <composables.Page>
+      <h1>Users</h1>
+    </composables.Page>
+  ),
+});
+
+const Loading = createState({
+  state: 'Loading',
+  composables: () => ({
+    Page: Frame.asComposable(),
+  }),
+  render: (_props, { composables }) => <composables.Page />,
+});
+
+export const { createResourceLayout } = factory.defineResourceLayout({
+  render: {
+    ...Users,
+    ...Loading,
+  },
 });
 ```
 
-Use the shell from each state through `Shell.asComposable()`. Lazy defaults created with `defineLazyDefaults.createRenderState` also receive their literal `'Loading'` or `'Error'` state in context, so they can reuse the same shell.
+Lazy defaults created with `defineLazyDefaults.createRenderState` also receive their literal `'Loading'` or `'Error'` state in context, so they can reuse the same shared state.
 
 > **Warning:** Mounting another layout or a named state directly starts that component's own state context. It does not inherit the caller's.
 
+## Defer or lazy-load a state
+
+- `createRenderState.defer(...)` renders a state inside a Suspense boundary through `React.lazy`. It does not create a separate JavaScript chunk.
+- `createRenderState.lazy(() => import('./audit-state'))` makes a real code-split state. The module must have exactly one named export created by `createRenderState`. See [Load pages and states lazily](./lazy-loading.md).
+
 ## Next steps
 
-- [Composables and presets](./composables-and-presets.md)
-- [Lazy loading](./lazy-loading.md) for lazy `Loading` and `Error` defaults
-- [Develop and debug](./develop-and-debug.md) to preview a state on a mounted page
+- [Use composables and presets](./composables-and-presets.md)
+- [Load pages and states lazily](./lazy-loading.md) covers lazy `Loading` and `Error` defaults
+- [Inspect layouts during development](./develop-and-debug.md) previews a state on a mounted page

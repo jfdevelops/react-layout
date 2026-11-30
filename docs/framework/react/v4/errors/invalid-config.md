@@ -1,25 +1,30 @@
 ---
 title: InvalidConfigError
-description: When InvalidConfigError occurs and how to resolve it.
-order: 10
+description: A resource config or a resource definition has an invalid shape.
+order: 20
 ---
 
-A component lookup receives a configuration that is not an object.
+`InvalidConfigError` is thrown when a resource config or a resource declaration is not valid for the library.
 
 ## Identify the error
 
-The error code is `invalidConfig`. This class belongs to the `ReactLayoutError` hierarchy.
+- Code: `invalidConfig`. Scope: `config`.
+- It extends `ReactLayoutError`, so it also has `scope`, `context`, `renderMessage()` and `toJSON()`. See [Troubleshooting](../guides/troubleshooting.md#how-errors-are-reported).
+- Context: `reason` (string), and `config` (the config that was rejected, when there is one).
+- Message: `[config]: The layout configuration is invalid: <reason>`.
 
-## Resolve the error
+## When it is thrown
 
-Pass the resource configuration object returned by your config builder.
+- `createResourceConfig` receives a config with no resources: `A resource config must configure at least one resource`.
+- A definition declares a sub-resource whose name is reserved, such as `new` or `detail`: `Sub-resource "new" under "users" collides with a reserved config key`. The reserved names are `component`, `errorComponent`, `pendingComponent`, `notFoundComponent`, `detail` and `new`.
 
-## Release scope
+## Fix it
 
-This page describes `@jfdevelops/react-layout@4.1.0`. The behavior is based on the error definitions and their call sites in [the tagged source](https://github.com/jfdevelops/react-layout/blob/%40jfdevelops%2Freact-layout%404.1.0/packages/core/src/errors/invalid-config.ts).
+1. Add at least one resource to the config.
+2. Rename a sub-resource that uses a reserved name.
 
 ## Next steps
 
+- [Connect resources to routes](../guides/route-components.md)
+- [Resources, layouts and pages](../concepts/layouts.md#resources)
 - [Troubleshooting](../guides/troubleshooting.md)
-- [Standard Schema](../standard-schema.md)
-- [API reference](../reference/index.md)

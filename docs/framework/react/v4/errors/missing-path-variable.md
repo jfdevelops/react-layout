@@ -1,25 +1,29 @@
 ---
 title: MissingPathVariableError
-description: When MissingPathVariableError occurs and how to resolve it.
-order: 60
+description: A path variable such as $resource was not supplied.
+order: 90
 ---
 
-Resolving a path needs a $variable that was not supplied.
+`MissingPathVariableError` is thrown when a path contains a variable, such as `$resource` or `$component`, and you did not supply it.
 
 ## Identify the error
 
-The error code is `missingPathVariable`. This class belongs to the `ReactLayoutError` hierarchy.
+- Code: `missingPathVariable`. Scope: `pathVariable`.
+- It extends `ReactLayoutError`, so it also has `scope`, `context`, `renderMessage()` and `toJSON()`. See [Troubleshooting](../guides/troubleshooting.md#how-errors-are-reported).
+- Context: `path`, `variable` and optionally `providedVariables`.
+- Message: `[pathVariable]: Path "$resource.$component" requires $component. Provided variables were $resource.`
 
-## Resolve the error
+## When it is thrown
 
-Supply the variable when building or resolving the path.
+- A getter from `createGetComponent` is called without a value for one of its variables.
+- A component built with `forPaths` is rendered without a prop for one of its variables.
 
-## Release scope
+## Fix it
 
-This page describes `@jfdevelops/react-layout@4.1.0`. The behavior is based on the error definitions and their call sites in [the tagged source](https://github.com/jfdevelops/react-layout/blob/%40jfdevelops%2Freact-layout%404.1.0/packages/core/src/errors/missing-path-variable.ts).
+1. Pass every variable the path contains, or choose a path with fewer variables.
+2. Bind a variable ahead of time with `asHOF` on a `forPaths` component.
 
 ## Next steps
 
+- [Connect resources to routes](../guides/route-components.md#create-a-getter-for-a-path-pattern)
 - [Troubleshooting](../guides/troubleshooting.md)
-- [Standard Schema](../standard-schema.md)
-- [API reference](../reference/index.md)

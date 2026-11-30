@@ -43,6 +43,39 @@
       ],
       "@jfdevelops/react-layout-composable-copy": [
         "../../packages/composable-copy/src/index.ts"
+      ],
+      "valibot": ["../../packages/core/node_modules/valibot"],
+      "effect": ["../../packages/core/node_modules/effect/dist/index.d.ts"],
+      "arktype": ["../../packages/core/node_modules/arktype"],
+      "vite": [
+        "../../packages/devtools-vite/node_modules/vite/dist/node/index.d.ts"
+      ],
+      "@jfdevelops/react-layout-adapter-valibot": [
+        "../../packages/adapter-valibot/src/index.ts"
+      ],
+      "@jfdevelops/react-layout-adapter-effect": [
+        "../../packages/adapter-effect/src/index.ts"
+      ],
+      "@jfdevelops/react-layout-devtools-vite": [
+        "../../packages/devtools-vite/src/index.ts"
+      ],
+      "@jfdevelops/react-layout-composable-actions/contract": [
+        "../../packages/composable-actions/src/contract.ts"
+      ],
+      "@jfdevelops/react-layout-composable-actions": [
+        "../../packages/composable-actions/src/index.ts"
+      ],
+      "@jfdevelops/react-layout-composable-access/contract": [
+        "../../packages/composable-access/src/contract.ts"
+      ],
+      "@jfdevelops/react-layout-composable-access": [
+        "../../packages/composable-access/src/index.ts"
+      ],
+      "@jfdevelops/react-layout-composable-copy/contract": [
+        "../../packages/composable-copy/src/contract.ts"
+      ],
+      "@jfdevelops/react-layout-composable-breadcrumb": [
+        "../../packages/composable-breadcrumb/src/index.ts"
       ]
     }
   },

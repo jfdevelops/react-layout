@@ -1,25 +1,29 @@
 ---
 title: InvalidComponentError
-description: When InvalidComponentError occurs and how to resolve it.
-order: 50
+description: A component slot is not configured on the resource or node that was looked up.
+order: 80
 ---
 
-A lookup requests a component slot that is missing or cannot be resolved.
+`InvalidComponentError` is thrown when you ask for a component slot that is not configured where you asked for it.
 
 ## Identify the error
 
-The error code is `invalidComponent`. This class belongs to the `ReactLayoutError` hierarchy.
+- Code: `invalidComponent`. Scope: `component`.
+- It extends `ReactLayoutError`, so it also has `scope`, `context`, `renderMessage()` and `toJSON()`. See [Troubleshooting](../guides/troubleshooting.md#how-errors-are-reported).
+- Context: `component` (the slot), and optionally `path`, `resource`, `reason` and `validComponents`.
+- Message: `[component]: Component slot "pendingComponent" is not configured. Available component slots are component.`
 
-## Resolve the error
+## When it is thrown
 
-Configure the requested slot, or choose one of the available component names.
+- `getComponent` asks for a slot, such as `pendingComponent`, that the resource entry does not set.
+- A path lookup or a `forPaths` component receives a `component` that is not configured on its node.
 
-## Release scope
+## Fix it
 
-This page describes `@jfdevelops/react-layout@4.1.0`. The behavior is based on the error definitions and their call sites in [the tagged source](https://github.com/jfdevelops/react-layout/blob/%40jfdevelops%2Freact-layout%404.1.0/packages/core/src/errors/invalid-component.ts).
+1. Add the slot to the config, or ask for one of the available slots.
+2. If a missing slot is acceptable, use a path getter from `createGetComponent`, which returns `null` for an unconfigured slot.
 
 ## Next steps
 
+- [Connect resources to routes](../guides/route-components.md#look-components-up)
 - [Troubleshooting](../guides/troubleshooting.md)
-- [Standard Schema](../standard-schema.md)
-- [API reference](../reference/index.md)

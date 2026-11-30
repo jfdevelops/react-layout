@@ -1,29 +1,28 @@
 ---
 title: ResourceRenderError
-description: When ResourceRenderError occurs and how to resolve it.
-order: 120
+description: A render failed in a page that has an Error state.
+order: 190
 ---
 
-A resource render-state boundary catches an exception while rendering a named state. It wraps the original exception unless it is already a ResourceModuleLoadError or ResourceRenderError.
+`ResourceRenderError` wraps an exception thrown while a page's state rendered, and is the value an `Error` state receives.
 
 ## Identify the error
 
-The error code is `resourceRender`. This class extends native `Error`, independently of `ReactLayoutError`.
+- Code: `resourceRender`. It extends `Error` and is not a `ReactLayoutError`.
+- Properties: `resource`, `state` and `cause`, the original exception.
+- Message: `Unable to render resource "users" state "default"`.
 
-## Separate resource and lazy fallbacks
+## When it is thrown
 
-A resource render-state boundary can wrap render exceptions. A lazy `Error` fallback handles loading, module shape, and missing lazy state failures only; it does not catch arbitrary render exceptions. Use an outer React error boundary for those exceptions.
+- A layout declares an `Error` state and its default state, or a deferred or lazy state, throws while rendering. The boundary catches the exception, wraps it in this error and passes it to the `Error` state as `error`.
 
-## Resolve the error
+## Fix it
 
-Inspect resource, state and cause, then correct the failing render logic. A configured resource Error state can receive this wrapper.
-
-## Release scope
-
-This page describes `@jfdevelops/react-layout@4.1.0`. The behavior is based on the error definitions and their call sites in [the tagged source](https://github.com/jfdevelops/react-layout/blob/%40jfdevelops%2Freact-layout%404.1.0/packages/core/src/errors/resource-state-error.ts).
+1. Read `cause` for the original exception.
+2. Fix the failing component, or use `retry` from the `Error` state's render context to render again.
 
 ## Next steps
 
+- [Render states](../concepts/states.md#errors)
+- [Add render states](../guides/render-states.md#handle-render-errors)
 - [Troubleshooting](../guides/troubleshooting.md)
-- [Standard Schema](../standard-schema.md)
-- [API reference](../reference/index.md)
