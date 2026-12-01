@@ -92,6 +92,23 @@ export const definedResourceLayoutComponentSymbol: unique symbol = Symbol.for(
   '@jfdevelops/react-layout/resource-layout-component',
 );
 
+/** Separates declared state props from inherited factory metadata. */
+export const declaredStatePropsSymbol: unique symbol =
+  Symbol('declaredStateProps');
+
+/** @internal Resolves layout overrides between inherited and explicitly declared state props. */
+export function mergeRenderStateProps(
+  base: PropsContract | undefined,
+  definition: AnyRenderStateDefinition,
+) {
+  return declaredStatePropsSymbol in definition
+    ? mergeLayoutProps(
+        mergeLayoutProps(definition.props, base),
+        definition[declaredStatePropsSymbol],
+      )
+    : mergeLayoutProps(base, definition.props);
+}
+
 /** Runtime-compatible render-state shape used when inspecting lazy modules. */
 export interface AnyRenderStateDefinition extends RenderDefinition<
   PropsContract<Record<string, unknown>, CustomPropsObject>,
@@ -100,6 +117,7 @@ export interface AnyRenderStateDefinition extends RenderDefinition<
 > {
   state?: string;
   displayName?: string;
+  [declaredStatePropsSymbol]?: AnyRenderStateDefinition['props'];
 }
 
 /** An inline state whose first render is scheduled through `React.lazy`. */
@@ -437,6 +455,10 @@ type WithSharedStateProps<Definition, Include, Custom> =
           props: {
             include: MergeContract<Include, StateIncludes<Definition>>;
             custom: MergeContract<Custom, StateCustomProps<Definition>>;
+          };
+          [declaredStatePropsSymbol]: {
+            include: StateIncludes<Definition>;
+            custom: StateCustomProps<Definition>;
           };
         };
 
@@ -1541,7 +1563,11 @@ export function createRenderStateBuilder<
     input: AnyRenderStateDefinition | RenderStateCallback,
   ) {
     const normalized = normalizeDefinition(input);
-    const include = normalized.props?.include as unknown;
+    const declared =
+      declaredStatePropsSymbol in normalized
+        ? normalized[declaredStatePropsSymbol]
+        : normalized.props;
+    const include = declared?.include as unknown;
     const name = normalized.state ?? 'default';
     const available =
       include === 'all'
@@ -1566,16 +1592,17 @@ export function createRenderStateBuilder<
     const local =
       include === 'all'
         ? {
-            ...normalized.props,
+            ...declared,
             include: Object.fromEntries(
               Object.keys(available).map((key) => [key, true]),
             ),
           }
-        : normalized.props;
+        : declared;
 
     return {
       ...normalized,
       props: mergeLayoutProps(_arguments.props, local),
+      [declaredStatePropsSymbol]: local,
     };
   }
 
@@ -1774,6 +1801,7 @@ export function createRenderStateBuilder<
             ),
           },
         };
+        delete referenceSource[declaredStatePropsSymbol];
         const Ref = createStateComposable(
           {
             input:

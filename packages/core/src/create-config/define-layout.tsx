@@ -1,4 +1,8 @@
 import {
+  declaredStatePropsSymbol,
+  mergeRenderStateProps,
+} from './render-state';
+import {
   createLayoutResourcesAccessor,
   type LayoutResourcesAccessor,
 } from './resource-accessor';
@@ -1926,14 +1930,14 @@ function defineResourceLayoutImpl<
         label: 'default',
         unresolved: createdDefaultState,
         details: {
-          props: mergeLayoutProps(legacyLayoutProps, defaultState.props),
+          props: mergeRenderStateProps(legacyLayoutProps, defaultState),
           propSchemas: resolvedOptions,
         },
       });
     }
 
     const render = defaultState.render;
-    const layoutProps = mergeLayoutProps(legacyLayoutProps, defaultState.props);
+    const layoutProps = mergeRenderStateProps(legacyLayoutProps, defaultState);
     const customLayoutProps = normalizeCustomProps(layoutProps?.custom ?? {});
     const includeLayoutProps = layoutProps?.include;
     const layoutOptionValues = layoutOptionProps as Record<string, unknown>;
@@ -2531,7 +2535,7 @@ function defineResourceLayoutImpl<
           unresolved: false,
           source: getLayoutDebug(definition)?.source,
           details: {
-            props: mergeLayoutProps(legacyLayoutProps, definition.props),
+            props: mergeRenderStateProps(legacyLayoutProps, definition),
             propSchemas: resolvedOptions,
           },
         });
@@ -2573,7 +2577,7 @@ function defineResourceLayoutImpl<
           layout: {
             composables: stateComposables,
             props: optionalStateChildren(
-              mergeLayoutProps(legacyLayoutProps, definition.props),
+              mergeRenderStateProps(legacyLayoutProps, definition),
             ),
             render: stateRender,
           },
@@ -2830,7 +2834,10 @@ function defineResourceLayoutImpl<
         ? optionDefinitions(resolvedOptions)
         : resolvedInProps,
       normalizeCustomProps(
-        mergeLayoutProps(layout.props, defaultState?.props)?.custom ?? {},
+        (defaultState
+          ? mergeRenderStateProps(layout.props, defaultState)
+          : layout.props
+        )?.custom ?? {},
       ),
     );
   }
@@ -3077,8 +3084,22 @@ type PlainStateWithDefaults<
   CustomProps extends CustomPropsObject,
 > = UnwrapRenderState<Input> & {
   props: {
-    include: MergeContract<IncludeProps, RenderStateIncludeProps<Input>>;
-    custom: MergeContract<CustomProps, RenderStateCustomProps<Input>>;
+    include: UnwrapRenderState<Input> extends {
+      [declaredStatePropsSymbol]: { include: infer Declared };
+    }
+      ? MergeContract<
+          MergeContract<RenderStateIncludeProps<Input>, IncludeProps>,
+          Declared
+        >
+      : MergeContract<IncludeProps, RenderStateIncludeProps<Input>>;
+    custom: UnwrapRenderState<Input> extends {
+      [declaredStatePropsSymbol]: { custom: infer Declared };
+    }
+      ? MergeContract<
+          MergeContract<RenderStateCustomProps<Input>, CustomProps>,
+          Declared
+        >
+      : MergeContract<CustomProps, RenderStateCustomProps<Input>>;
   };
 };
 
