@@ -7,6 +7,7 @@ import {
   type StandardSchemaV1,
 } from '@jfdevelops/react-layout-validator';
 import type { OptionSchema } from '../option-schema';
+import type { ReactNode } from 'react';
 import type {
   InferredInProps,
   InPropsDefinition,
@@ -503,8 +504,9 @@ type OptionSource<
   : {};
 
 /** Expand object intersections for readable public helper signatures. */
-type Expanded<Value> =
-  Value extends Promise<infer Result>
+type Expanded<Value> = [Value] extends [ReactNode]
+  ? Value
+  : Value extends Promise<infer Result>
     ? Promise<Expanded<Result>>
     : Value extends (...args: any[]) => any
       ? Value
