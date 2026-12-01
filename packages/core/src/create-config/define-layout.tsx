@@ -4158,6 +4158,9 @@ function defineResourceLayoutWithLayoutImpl(
 
   const base = defineResourceLayoutImpl({
     [layoutDebug]: getLayoutDebug(options),
+    [lazyDefaultsSymbol]: (
+      options as { [lazyDefaultsSymbol]?: () => LazyResourceStates }
+    )[lazyDefaultsSymbol],
     resources,
     options: inProps,
     name: options.name,

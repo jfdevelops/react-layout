@@ -152,14 +152,14 @@ export type BoundDefineResourceLayoutWithShell<
    * the helper infers their render context independently of the enclosing map.
    */
   <
-    ShellComposables extends ComposableComponents,
+    const Render extends { default: unknown } & Record<string, unknown>,
+    ShellComposables extends ComposableComponents = {},
     const ShellInclude extends LayoutIncludeProps<
       Resources,
       Options,
       ShellComposables
-    >,
-    ShellCustom extends CustomPropsObject,
-    const Render extends { default: unknown } & Record<string, unknown>,
+    > = {},
+    ShellCustom extends CustomPropsObject = {},
     LocalComposables extends ComposableComponents = {},
     Namespace extends boolean = DefaultNamespace,
     const IncludeProps extends LayoutIncludeProps<
