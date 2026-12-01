@@ -1,3 +1,13 @@
+import {
+  createSchemaAccessor,
+  readOptionDefinitions,
+  readPresetDefinitions,
+  readPropDefinitions,
+  type SchemaAccessor,
+  type EffectivePropDefinitions,
+} from './schema-accessor';
+import type { InferredInProps, MergedLayoutInProps } from '../props';
+import type { NormalizedCustomProps } from '../custom-props';
 import { createLayoutResourcesAccessor } from './resource-accessor';
 import {
   createResourceSurface,
@@ -546,6 +556,20 @@ export type CreateDefinedResourceLayoutResult<
    * Reads, selects, or validates the resources bound to this factory.
    */
   resources: LayoutResourcesAccessor<Resources>;
+  /**
+   * Reads and selects available option schemas.
+   */
+  options: SchemaAccessor<InferredInProps<Resources, Options>>;
+  /**
+   * Reads and selects the effective shared prop schemas.
+   */
+  props: SchemaAccessor<
+    EffectivePropDefinitions<
+      MergedLayoutInProps<Resources, Options, Composables>,
+      SharedInclude,
+      NormalizedCustomProps<SharedCustom>
+    >
+  >;
 };
 
 /**
@@ -799,5 +823,27 @@ export function createDefinedResourceLayout<
     >,
     defineResourceLayout: boundDefineResourceLayout,
     resources: createLayoutResourcesAccessor(resources),
+    options: createSchemaAccessor(() =>
+      readOptionDefinitions(options, resources, 'ResourceLayout'),
+    ) as SchemaAccessor<InferredInProps<Resources, Options>>,
+    props: createSchemaAccessor(() =>
+      readPropDefinitions(
+        {
+          ...readOptionDefinitions(options, resources, 'ResourceLayout'),
+          ...readPresetDefinitions(
+            resources,
+            'ResourceLayout',
+            composables as never,
+          ),
+        },
+        configuration.props,
+      ),
+    ) as SchemaAccessor<
+      EffectivePropDefinitions<
+        MergedLayoutInProps<Resources, Options, Composables>,
+        SharedInclude,
+        NormalizedCustomProps<SharedCustom>
+      >
+    >,
   });
 }

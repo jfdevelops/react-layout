@@ -33,6 +33,14 @@ it.each(['typescript-5-9', 'typescript-6'])(
       factory.createRenderState({ state: 'Loading', props: { include: { /*include*/ } }, render: () => <p /> });
       factory.createRenderState({ props: { include: { title: '/*behavior*/' } }, render: () => <p /> });
       factory.createRenderState.fromState({ ref: sourceState, props: { include: { /*derived*/ } }, render: () => <p /> });
+      sourceState.createRenderState({ props: { include: { /*shortcut*/ } }, render: () => <p /> });
+      factory.options.pick('/*optionKey*/');
+      sourceState.props.pick('/*propKey*/');
+      const validated = factory.createRenderState({ props: { include: 'all' }, render: ({title, count}) => <p>{title} {count}</p> });
+      const child = validated.createRenderState({ state: 'Child', render: ({title}, {composables}) => <composables.Ref title={title} /> });
+      const schemas = child.props.pick('title').raw();
+      const validTitle: string = schemas.title.parse('Title');
+
     `;
     const source = probe.replace(/\/\*\w+\*\//g, '');
     const config = ts.readConfigFile(`${root}/tsconfig.json`, ts.sys.readFile);
@@ -63,6 +71,9 @@ it.each(['typescript-5-9', 'typescript-6'])(
         include: ['title', 'count'],
         behavior: ['optional'],
         derived: ['title', 'count', 'message'],
+        shortcut: ['title', 'count', 'message'],
+        optionKey: ['title', 'count'],
+        propKey: ['message', 'children'],
       };
 
       for (const [marker, required] of Object.entries(expected)) {
@@ -83,6 +94,15 @@ it.each(['typescript-5-9', 'typescript-6'])(
           names: expect.arrayContaining(required),
         });
       }
+      const validationStart = source.indexOf('const validated =');
+      const errors = service
+        .getSemanticDiagnostics(file)
+        .filter(({ start }) => start !== undefined && start >= validationStart);
+      expect(
+        errors.map(({ messageText }) =>
+          ts.flattenDiagnosticMessageText(messageText, '\n'),
+        ),
+      ).toEqual([]);
     } finally {
       service.dispose();
     }

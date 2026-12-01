@@ -203,6 +203,77 @@ export const Notice = createRenderState.fromState({
 
 Eager, deferred and lazy references all work, including further `fromState` derivation. The source renders with its original composables.
 
+## Derive from a created state directly
+
+Call `frame.createRenderState(...)` to bind `frame` as the source. It takes the same definition as `createRenderState.fromState`, without `ref`. Both forms expose the source as `composables.Ref`, inherit its prop contract when `include` is omitted, and allow local validators and composables. Derived states support the same shortcut, so you can derive further states from them.
+
+```tsx example=v4/state-shortcuts.tsx
+import { z } from 'zod';
+import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
+
+const factory = createDefinedResourceLayout({
+  resources: ['users', 'teams'],
+  options: {
+    title: z.string(),
+    description: z.string().optional(),
+  },
+});
+
+export const frame = factory.createRenderState({
+  state: 'Frame',
+  props: {
+    include: 'all',
+    custom: {
+      message: z.string().optional(),
+    },
+  },
+  render: ({ title, description, message, children }) => (
+    <main>
+      <h1>{title}</h1>
+      {description ? <p>{description}</p> : null}
+      {message ? <p>{message}</p> : null}
+      {children}
+    </main>
+  ),
+});
+
+const defaultState = frame.createRenderState({
+  state: 'default',
+  render: (_props, { composables: { Ref } }) => <Ref />,
+});
+
+const loadingState = frame.createRenderState({
+  state: 'Loading',
+  render: (_props, { composables: { Ref } }) => (
+    <Ref message='Loading users…' />
+  ),
+});
+
+const { createResourceLayout } = factory.defineResourceLayout({
+  render: {
+    ...defaultState,
+    ...loadingState,
+  },
+});
+
+export const Users = createResourceLayout({
+  resource: 'users',
+  title: 'Users',
+});
+
+export const optionSchemas = factory.options.pick('title', 'description').raw();
+export const messageSchema = frame.props.raw().message;
+export type Message = z.infer<typeof messageSchema>;
+```
+
+`props.include: 'all'` selects every available option and preset prop as if you had written `true` for each key. It preserves the schemas: `title` is required, while `description` still accepts omission. It does not make every prop optional. Use an explicit include map when a state needs fewer props or an optional override.
+
+For `fromState` and the instance shortcut, `'all'` also selects the source's custom props and available local preset props. This differs from omitting `include`: omission inherits the source's selection and supply rules, while `'all'` selects the entire available contract with `true`. Keep omission when you want the source's contract unchanged. An explicit `{}` continues to inherit no props.
+
+The `options` and `props` helpers read schemas, not current render values. In the example, `optionSchemas` preserves both option schema types and `Message` is inferred as `string | undefined`. See [Read and reuse schema definitions](./props-and-validation.md#read-and-reuse-schema-definitions) for accessor behavior and limitations.
+
+The shortcut and schema helpers are non-enumerable. Spreading a created state into a render map adds only its state entry. The names `options`, `props`, and `createRenderState` are reserved for these helpers.
+
 ## Share a shell across states
 
 The second argument of a state's render callback includes `state`. A shared state used through `asComposable()` sees the calling state, even through nested or lazy references.

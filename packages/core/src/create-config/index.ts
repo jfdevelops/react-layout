@@ -25,6 +25,8 @@ export type {
   RenderStateComposablesDefinition,
   RenderStateContext,
   RenderStateFragment,
+  RenderStateHandle,
+  AllIncludedProps,
   RenderStateName,
   RenderStateOverloads,
   RenderStateProps,
@@ -232,3 +234,8 @@ export type {
   ResourceRendererContext,
 } from './renderer-types';
 export type { PathParamsOptions } from './for-paths/params';
+
+export type {
+  SchemaAccessor,
+  EffectivePropDefinitions,
+} from './schema-accessor';
