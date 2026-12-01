@@ -1067,6 +1067,15 @@ function getSynchronousRenderStateDefinition(
     : undefined;
 }
 
+type StateDisplayName<Input, Fallback extends string> =
+  UnwrapRenderState<Input> extends { displayName?: infer DisplayName }
+    ? Extract<DisplayName, string> extends never
+      ? Fallback
+      :
+          | Extract<DisplayName, string>
+          | (undefined extends DisplayName ? Fallback : never)
+    : Fallback;
+
 type ResourceLayoutStateComponents<
   Name extends string,
   Resource extends string,
@@ -1078,7 +1087,7 @@ type ResourceLayoutStateComponents<
   States extends Record<string, unknown>
     ? {
         [State in Exclude<keyof States & string, 'default'>]: BaseComponent<
-          `${Name}.${State}`,
+          StateDisplayName<States[State], `${Name}.${State}`>,
           Show<
             OptionalStateChildren<
               ResolveCallProps<RenderStateCustomProps<States[State]>> &
@@ -2419,6 +2428,12 @@ function defineResourceLayoutImpl<
           );
         }
 
+        Object.assign(LazyStateComponent, {
+          displayName:
+            (input as { displayName?: string }).displayName ??
+            `${name}.${stateName}`,
+        });
+
         return LazyStateComponent;
       }
 
@@ -2495,6 +2510,10 @@ function defineResourceLayoutImpl<
           rendered
         );
       }
+
+      Object.assign(DeferredStateComponent, {
+        displayName: StateComponent.displayName,
+      });
 
       return DeferredStateComponent;
     }
@@ -2574,7 +2593,8 @@ function defineResourceLayoutImpl<
         displayName?: string;
       };
 
-      StateComponent.displayName = `${name}.${stateName}`;
+      StateComponent.displayName =
+        definition.displayName ?? `${name}.${stateName}`;
 
       return StateComponent;
     }

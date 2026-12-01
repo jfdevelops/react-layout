@@ -36,10 +36,15 @@ it.each(['typescript-5-9', 'typescript-6'])(
       sourceState.createRenderState({ props: { include: { /*shortcut*/ } }, render: () => <p /> });
       factory.options.pick('/*optionKey*/');
       sourceState.props.pick('/*propKey*/');
+      sourceState.as({ /*aliasOptions*/ });
       const validated = factory.createRenderState({ props: { include: 'all' }, render: ({title, count}) => <p>{title} {count}</p> });
       const child = validated.createRenderState({ state: 'Child', render: ({title}, {composables}) => <composables.Ref title={title} /> });
       const schemas = child.props.pick('title').raw();
       const validTitle: string = schemas.title.parse('Title');
+      const renamed = child.as({state: 'Renamed', displayName: 'RenamedRender'});
+      const renamedPage = factory.defineResourceLayout({render: {...validated, ...renamed}}).createResourceLayout({resource: 'users', title: 'Users'});
+      const renamedLabel: 'RenamedRender' = renamedPage.Renamed.displayName;
+      const wrapped = validated.as({state: 'Wrapped', render: ({title}, {composables}) => <composables.Ref title={title} />});
 
     `;
     const source = probe.replace(/\/\*\w+\*\//g, '');
@@ -74,6 +79,7 @@ it.each(['typescript-5-9', 'typescript-6'])(
         shortcut: ['title', 'count', 'message'],
         optionKey: ['title', 'count'],
         propKey: ['message', 'children'],
+        aliasOptions: ['state', 'displayName', 'render'],
       };
 
       for (const [marker, required] of Object.entries(expected)) {

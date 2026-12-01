@@ -8,9 +8,10 @@ import { spawnSync } from 'node:child_process';
 // resource renderer inference, segment completion / wildcard factory consumer types,
 // conditional descendant selectors, display-name mappings, and typed segment consumer tests.
 // Schema accessors, include-all inference, chained derivation, and their consumer
-// regression tests bring the measured total to 5,565,473 after avoiding redundant
+// regression tests, including state aliases and display-name inference, measure
+// roughly 5.9 million instantiations after avoiding redundant
 // shared-contract expansion and metadata traversal. Retain roughly 2% headroom.
-const instantiationBudget = 5_700_000;
+const instantiationBudget = 6_000_000;
 
 const result = spawnSync('tsc --noEmit --extendedDiagnostics', {
   encoding: 'utf8',

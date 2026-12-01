@@ -39,10 +39,16 @@ const loadingState = frame.createRenderState({
   ),
 });
 
+const detailState = defaultState.as({
+  state: 'Detail',
+  displayName: 'DetailRender',
+});
+
 const { createResourceLayout } = factory.defineResourceLayout({
   render: {
     ...defaultState,
     ...loadingState,
+    ...detailState,
   },
 });
 

@@ -249,10 +249,16 @@ const loadingState = frame.createRenderState({
   ),
 });
 
+const detailState = defaultState.as({
+  state: 'Detail',
+  displayName: 'DetailRender',
+});
+
 const { createResourceLayout } = factory.defineResourceLayout({
   render: {
     ...defaultState,
     ...loadingState,
+    ...detailState,
   },
 });
 
@@ -272,7 +278,35 @@ For `fromState` and the instance shortcut, `'all'` also selects the source's cus
 
 The `options` and `props` helpers read schemas, not current render values. In the example, `optionSchemas` preserves both option schema types and `Message` is inferred as `string | undefined`. See [Read and reuse schema definitions](./props-and-validation.md#read-and-reuse-schema-definitions) for accessor behavior and limitations.
 
-The shortcut and schema helpers are non-enumerable. Spreading a created state into a render map adds only its state entry. The names `options`, `props`, and `createRenderState` are reserved for these helpers.
+The shortcut and schema helpers are non-enumerable. Spreading a created state into a render map adds only its state entry. The names `options`, `props`, `createRenderState`, and `as` are reserved for these helpers.
+
+## Reuse a render function under another state name
+
+Use `.as()` when another state should render exactly like an existing one. Only `state` is required. Without `render`, the alias reuses the same render callback and composables, with the same prop contract. It receives its own state context when rendered.
+
+```tsx
+const detailRenderState = defaultState.as({
+  state: 'Detail',
+  displayName: 'DetailRender',
+});
+```
+
+`displayName` optionally sets the generated state component's React DevTools label. Omitting it uses the normal resource-layout/state name. This metadata does not rename or mutate the shared render function. Aliases keep the source's eager, deferred, or lazy-derived loading behavior, and support `.as()`, `.createRenderState()`, and schema accessors themselves.
+
+Provide `render` when you want to wrap or adjust the source. The override receives inferred inherited props and the source as `composables.Ref`, using the same reference behavior as `fromState`:
+
+```tsx
+const detailRenderState = defaultState.as({
+  state: 'Detail',
+  render: (props, { composables: { Ref } }) => (
+    <section>
+      <Ref {...props} />
+    </section>
+  ),
+});
+```
+
+Keep `.as()` for changing the state name, display name, or rendering. Use `.createRenderState()` or `createRenderState.fromState()` when you also need a different include selection, new custom validators, or local composables.
 
 ## Share a shell across states
 

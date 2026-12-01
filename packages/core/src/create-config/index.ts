@@ -26,6 +26,7 @@ export type {
   RenderStateContext,
   RenderStateFragment,
   RenderStateHandle,
+  AsRenderState,
   AllIncludedProps,
   RenderStateName,
   RenderStateOverloads,

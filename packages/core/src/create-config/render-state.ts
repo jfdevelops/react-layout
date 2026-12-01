@@ -99,6 +99,7 @@ export interface AnyRenderStateDefinition extends RenderDefinition<
   (props: any, context: any) => JSX.Element
 > {
   state?: string;
+  displayName?: string;
 }
 
 /** An inline state whose first render is scheduled through `React.lazy`. */
@@ -454,6 +455,97 @@ type StatePropDefinitions<
   NormalizedCustomProps<StateCustomProps<Definition>>
 >;
 
+type AliasReference<Definition> =
+  Definition extends LazyRenderState<infer Entry>
+    ? LazyRenderState<Entry>
+    : {
+        readonly [definedRenderStateSymbol]: NormalizeRenderStateDefinition<Definition>;
+      };
+
+type RenamedRenderState<
+  Definition,
+  State extends string,
+  DisplayName extends string | undefined,
+> =
+  Definition extends DeferredRenderState<infer Entry>
+    ? DeferredRenderState<RenamedRenderState<Entry, State, DisplayName>>
+    : Definition extends LazyRenderState<infer Entry>
+      ? LazyRenderState<RenamedRenderState<Entry, State, DisplayName>>
+      : Omit<
+          NormalizeRenderStateDefinition<Definition>,
+          'state' | 'displayName'
+        > & {
+          state: State;
+          displayName: DisplayName;
+        };
+
+type AliasRenderDefinition<
+  Resources extends readonly ResourceDefinition[],
+  Options extends InPropsDefinition<Resources>,
+  Composables extends ComposableComponents,
+  Definition,
+  State extends string,
+> = FromStateDefinition<
+  Resources,
+  Options,
+  Composables,
+  AliasReference<Definition>,
+  State,
+  {},
+  {},
+  DefaultReferenceIncludes<AliasReference<Definition>, {}>
+>;
+
+/** Renames a state, optionally rendering its source through `composables.Ref`. */
+export interface AsRenderState<
+  Resources extends readonly ResourceDefinition[],
+  Options extends InPropsDefinition<Resources>,
+  Composables extends ComposableComponents,
+  Definition,
+> {
+  <
+    const State extends RenderStateName,
+    const DisplayName extends string | undefined = undefined,
+  >(options: {
+    state: State;
+    displayName?: DisplayName;
+    render?: undefined;
+  }): BoundRenderStateFragment<
+    Resources,
+    Options,
+    Composables,
+    RenamedRenderState<Definition, State, DisplayName>
+  >;
+  <
+    const State extends RenderStateName,
+    const DisplayName extends string | undefined = undefined,
+  >(options: {
+    state: State;
+    displayName?: DisplayName;
+    render: AliasRenderDefinition<
+      Resources,
+      Options,
+      Composables,
+      Definition,
+      State
+    >['render'];
+  }): BoundRenderStateFragment<
+    Resources,
+    Options,
+    Composables,
+    FromStateEntry<
+      AliasReference<Definition>,
+      AliasRenderDefinition<
+        Resources,
+        Options,
+        Composables,
+        Definition,
+        State
+      > & { displayName: DisplayName }
+    >
+  >;
+}
+
 /** Non-enumerable metadata and derivation helpers on a created state. */
 export declare class RenderStateHandle<
   Resources extends readonly ResourceDefinition[],
@@ -461,6 +553,10 @@ export declare class RenderStateHandle<
   Composables extends ComposableComponents,
   Definition,
 > {
+  /**
+   * Reuses this state's render function under a required new state name.
+   */
+  get as(): AsRenderState<Resources, Options, Composables, Definition>;
   /**
    * Reads the option schemas available to this state.
    */
@@ -768,6 +864,7 @@ type FromStateEntry<
           Ref[Exclude<
             keyof Ref,
             | 'asComposable'
+            | 'as'
             | 'options'
             | 'props'
             | 'createRenderState'
@@ -1299,14 +1396,96 @@ export function createRenderStateBuilder<
         : definitionInput;
     }
 
-    for (const key of ['options', 'props', 'createRenderState']) {
+    for (const key of ['options', 'props', 'createRenderState', 'as']) {
       if (Object.hasOwn(fragment, key)) {
         throw new LayoutConfigurationError(
           `Render state name "${key}" is reserved`,
         );
       }
     }
+    function as(input: {
+      state: string;
+      displayName?: string;
+      render?: AnyRenderStateDefinition['render'];
+    }) {
+      if (typeof input.state !== 'string' || !input.state) {
+        throw new LayoutConfigurationError(
+          'as requires a non-empty state name.',
+        );
+      }
+
+      if (input.render) {
+        return createRenderState.fromState({
+          ...input,
+          render: input.render,
+          ref: fragment as RenderStateReference,
+        });
+      }
+
+      const entry = Object.values(fragment)[0];
+
+      if (isLazyRenderState(entry)) {
+        let resolved: AnyRenderStateDefinition | undefined;
+        const lazyState = createRenderState.lazy({
+          ...entry[lazyOptionsSymbol],
+          load: async () => {
+            if (entry.status === 'error') {
+              entry[lazyLoaderSymbol].reset();
+            }
+            const source = await entry[lazyLoaderSymbol].get();
+            resolved = {
+              ...source,
+              state: input.state,
+              displayName: input.displayName,
+            };
+
+            return {
+              Alias: toFragment(resolved),
+            };
+          },
+        });
+        Object.assign(lazyState, {
+          displayName: input.displayName,
+        });
+        const result = {
+          [input.state]: lazyState,
+        };
+        Object.defineProperty(result, definedRenderStateSymbol, {
+          value: lazyState,
+        });
+
+        return attachStateHelpers(
+          withStateComposable(result, {
+            input: lazyState,
+            name: input.state,
+          }),
+          () => {
+            if (!resolved) {
+              throw new LayoutConfigurationError(
+                'Preload the lazy render state before reading its schemas.',
+              );
+            }
+
+            return resolved;
+          },
+        );
+      }
+
+      const definition = {
+        ...readDefinition(),
+        state: input.state,
+        displayName: input.displayName,
+      };
+
+      return isDeferredRenderState(entry)
+        ? createRenderState.defer(definition)
+        : createFragment(definition);
+    }
+
     Object.defineProperties(fragment, {
+      as: {
+        value: as,
+      },
       options: {
         value: createSchemaAccessor(() =>
           readOptionDefinitions(
@@ -1422,6 +1601,7 @@ export function createRenderStateBuilder<
     ref: RenderStateReference;
     lazy?: boolean;
     state?: string;
+    displayName?: string;
     props?: AnyRenderStateDefinition['props'];
     composables?: AnyRenderStateDefinition['composables'];
     render: AnyRenderStateDefinition['render'];
@@ -1447,6 +1627,9 @@ export function createRenderStateBuilder<
         return {
           Derived: derived,
         };
+      });
+      Object.assign(lazyState, {
+        displayName: input.displayName,
       });
       const name = input.state ?? 'default';
       const fragment = {
@@ -1545,6 +1728,7 @@ export function createRenderStateBuilder<
     return createFragment({
       [layoutDebug]: getLayoutDebug(input),
       state: input.state ?? 'default',
+      displayName: input.displayName,
       props: {
         custom,
         include: includes,
