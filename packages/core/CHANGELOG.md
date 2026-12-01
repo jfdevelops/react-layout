@@ -1,5 +1,11 @@
 # @jfdevelops/react-layout
 
+## 4.4.1
+
+### Patch Changes
+
+- fe42c98: Preserve ReactNode types in reusable helper inputs and results so custom React content remains assignable to JSX children.
+
 ## 4.4.0
 
 ### Minor Changes
