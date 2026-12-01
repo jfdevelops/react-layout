@@ -1,3 +1,13 @@
+import { mergeLayoutProps } from './merge-layout-props';
+import {
+  createSchemaAccessor,
+  readOptionDefinitions,
+  readPresetDefinitions,
+  readPropDefinitions,
+  type SchemaAccessor,
+  type EffectivePropDefinitions,
+} from './schema-accessor';
+import type { InferredInProps } from '../props';
 import { createLayoutResourcesAccessor } from './resource-accessor';
 import {
   normalizeCustomProps,
@@ -82,6 +92,23 @@ export const definedResourceLayoutComponentSymbol: unique symbol = Symbol.for(
   '@jfdevelops/react-layout/resource-layout-component',
 );
 
+/** Separates declared state props from inherited factory metadata. */
+export const declaredStatePropsSymbol: unique symbol =
+  Symbol('declaredStateProps');
+
+/** @internal Resolves layout overrides between inherited and explicitly declared state props. */
+export function mergeRenderStateProps(
+  base: PropsContract | undefined,
+  definition: AnyRenderStateDefinition,
+) {
+  return declaredStatePropsSymbol in definition
+    ? mergeLayoutProps(
+        mergeLayoutProps(definition.props, base),
+        definition[declaredStatePropsSymbol],
+      )
+    : mergeLayoutProps(base, definition.props);
+}
+
 /** Runtime-compatible render-state shape used when inspecting lazy modules. */
 export interface AnyRenderStateDefinition extends RenderDefinition<
   PropsContract<Record<string, unknown>, CustomPropsObject>,
@@ -89,6 +116,8 @@ export interface AnyRenderStateDefinition extends RenderDefinition<
   (props: any, context: any) => JSX.Element
 > {
   state?: string;
+  displayName?: string;
+  [declaredStatePropsSymbol]?: AnyRenderStateDefinition['props'];
 }
 
 /** An inline state whose first render is scheduled through `React.lazy`. */
@@ -411,15 +440,187 @@ export type RenderStateReferences<
   >;
 };
 
+/** Selects every available schema using the standard `true` include behavior. */
+export type AllIncludedProps<Props> = { [Key in keyof Props & string]: true };
+
+type WithSharedStateProps<Definition, Include, Custom> =
+  | keyof Include
+  | keyof Custom extends never
+  ? Definition
+  : Definition extends DeferredRenderState<infer Entry>
+    ? DeferredRenderState<WithSharedStateProps<Entry, Include, Custom>>
+    : Definition extends LazyRenderState<infer Entry>
+      ? LazyRenderState<WithSharedStateProps<Entry, Include, Custom>>
+      : Omit<NormalizeRenderStateDefinition<Definition>, 'props'> & {
+          props: {
+            include: MergeContract<Include, StateIncludes<Definition>>;
+            custom: MergeContract<Custom, StateCustomProps<Definition>>;
+          };
+          [declaredStatePropsSymbol]: {
+            include: StateIncludes<Definition>;
+            custom: StateCustomProps<Definition>;
+          };
+        };
+
+type StatePropDefinitions<
+  Resources extends readonly ResourceDefinition[],
+  Options extends InPropsDefinition<Resources>,
+  Composables extends ComposableComponents,
+  Definition,
+> = EffectivePropDefinitions<
+  MergedLayoutInProps<
+    Resources,
+    Options,
+    Composables & StateLocalComposables<Definition>
+  >,
+  StateIncludes<Definition>,
+  NormalizedCustomProps<StateCustomProps<Definition>>
+>;
+
+type AliasReference<Definition> =
+  Definition extends LazyRenderState<infer Entry>
+    ? LazyRenderState<Entry>
+    : {
+        readonly [definedRenderStateSymbol]: NormalizeRenderStateDefinition<Definition>;
+      };
+
+type RenamedRenderState<
+  Definition,
+  State extends string,
+  DisplayName extends string | undefined,
+> =
+  Definition extends DeferredRenderState<infer Entry>
+    ? DeferredRenderState<RenamedRenderState<Entry, State, DisplayName>>
+    : Definition extends LazyRenderState<infer Entry>
+      ? LazyRenderState<RenamedRenderState<Entry, State, DisplayName>>
+      : Omit<
+          NormalizeRenderStateDefinition<Definition>,
+          'state' | 'displayName'
+        > & {
+          state: State;
+          displayName: DisplayName;
+        };
+
+type AliasRenderDefinition<
+  Resources extends readonly ResourceDefinition[],
+  Options extends InPropsDefinition<Resources>,
+  Composables extends ComposableComponents,
+  Definition,
+  State extends string,
+> = FromStateDefinition<
+  Resources,
+  Options,
+  Composables,
+  AliasReference<Definition>,
+  State,
+  {},
+  {},
+  DefaultReferenceIncludes<AliasReference<Definition>, {}>
+>;
+
+/** Renames a state, optionally rendering its source through `composables.Ref`. */
+export interface AsRenderState<
+  Resources extends readonly ResourceDefinition[],
+  Options extends InPropsDefinition<Resources>,
+  Composables extends ComposableComponents,
+  Definition,
+> {
+  <
+    const State extends RenderStateName,
+    const DisplayName extends string | undefined = undefined,
+  >(options: {
+    state: State;
+    displayName?: DisplayName;
+    render?: undefined;
+  }): BoundRenderStateFragment<
+    Resources,
+    Options,
+    Composables,
+    RenamedRenderState<Definition, State, DisplayName>
+  >;
+  <
+    const State extends RenderStateName,
+    const DisplayName extends string | undefined = undefined,
+  >(options: {
+    state: State;
+    displayName?: DisplayName;
+    render: AliasRenderDefinition<
+      Resources,
+      Options,
+      Composables,
+      Definition,
+      State
+    >['render'];
+  }): BoundRenderStateFragment<
+    Resources,
+    Options,
+    Composables,
+    FromStateEntry<
+      AliasReference<Definition>,
+      AliasRenderDefinition<
+        Resources,
+        Options,
+        Composables,
+        Definition,
+        State
+      > & { displayName: DisplayName }
+    >
+  >;
+}
+
+/** Non-enumerable metadata and derivation helpers on a created state. */
+export declare class RenderStateHandle<
+  Resources extends readonly ResourceDefinition[],
+  Options extends InPropsDefinition<Resources>,
+  Composables extends ComposableComponents,
+  Definition,
+> {
+  /**
+   * Reuses this state's render function under a required new state name.
+   */
+  get as(): AsRenderState<Resources, Options, Composables, Definition>;
+  /**
+   * Reads the option schemas available to this state.
+   */
+  get options(): SchemaAccessor<InferredInProps<Resources, Options>>;
+  /**
+   * Reads this state's effective prop schemas.
+   */
+  get props(): SchemaAccessor<
+    StatePropDefinitions<Resources, Options, Composables, Definition>
+  >;
+  /**
+   * Derives another state with this state bound as its reference.
+   */
+  get createRenderState(): CreateRenderStateFromReference<
+    Resources,
+    Options,
+    Composables,
+    Definition extends LazyRenderState<infer Entry>
+      ? LazyRenderState<Entry>
+      : {
+          readonly [definedRenderStateSymbol]: NormalizeRenderStateDefinition<Definition>;
+        }
+  >;
+}
+
 type BoundRenderStateFragment<
   Resources extends ReadonlyArray<ResourceDefinition>,
   Options extends InPropsDefinition<Resources>,
   Composables extends ComposableComponents,
   Definition,
+  SharedInclude = {},
+  SharedCustom = {},
 > = RenderStateFragment<
-  Definition,
+  WithSharedStateProps<Definition, SharedInclude, SharedCustom>,
   RenderStateCallProps<Resources, Options, Composables, Definition>
->;
+> &
+  RenderStateHandle<
+    Resources,
+    Options,
+    Composables,
+    WithSharedStateProps<Definition, SharedInclude, SharedCustom>
+  >;
 
 type DefinedRenderStateFromModule<Module> = Extract<
   Module[keyof Module],
@@ -459,6 +660,66 @@ export interface RenderStateOverloads<
   KnownStates extends string = string,
 > {
   <
+    const State extends RenderStateName = 'default',
+    const CustomProps extends CustomPropsObject = {},
+    const StateComposables extends ComposableComponents = {},
+  >(
+    definition: Omit<
+      TypedRenderStateDefinition<
+        Resources,
+        Options,
+        State,
+        CustomProps,
+        SharedComposables,
+        StateComposables,
+        AllIncludedProps<
+          MergedLayoutInProps<
+            Resources,
+            Options,
+            SharedComposables & StateComposables
+          >
+        >,
+        SharedInclude,
+        SharedCustom,
+        KnownStates
+      >,
+      'state' | 'props'
+    > & {
+      state?: State;
+      props: {
+        include: 'all';
+        custom?: CustomProps & CustomPropsInput<CustomProps>;
+      };
+    },
+  ): BoundRenderStateFragment<
+    Resources,
+    Options,
+    SharedComposables,
+    RenderStateEntry<
+      TypedRenderStateDefinition<
+        Resources,
+        Options,
+        State,
+        CustomProps,
+        SharedComposables,
+        StateComposables,
+        AllIncludedProps<
+          MergedLayoutInProps<
+            Resources,
+            Options,
+            SharedComposables & StateComposables
+          >
+        >,
+        SharedInclude,
+        SharedCustom,
+        KnownStates
+      >,
+      Deferred
+    >,
+    SharedInclude,
+    SharedCustom
+  >;
+  <
     const State extends RenderStateName,
     const CustomProps extends CustomPropsObject = {},
     const StateComposables extends ComposableComponents = {},
@@ -470,7 +731,17 @@ export interface RenderStateOverloads<
       >
     > = {},
   >(
-    definition: TypedRenderStateDefinition<
+    definition: {
+      props?: {
+        include?: IncludedProps<
+          MergedLayoutInProps<
+            Resources,
+            Options,
+            SharedComposables & StateComposables
+          >
+        >;
+      };
+    } & TypedRenderStateDefinition<
       Resources,
       Options,
       State,
@@ -500,7 +771,9 @@ export interface RenderStateOverloads<
         KnownStates
       >,
       Deferred
-    >
+    >,
+    SharedInclude,
+    SharedCustom
   >;
   <
     const CustomProps extends CustomPropsObject = {},
@@ -513,7 +786,17 @@ export interface RenderStateOverloads<
       >
     > = {},
   >(
-    definition: Omit<
+    definition: {
+      props?: {
+        include?: IncludedProps<
+          MergedLayoutInProps<
+            Resources,
+            Options,
+            SharedComposables & StateComposables
+          >
+        >;
+      };
+    } & Omit<
       TypedRenderStateDefinition<
         Resources,
         Options,
@@ -546,7 +829,9 @@ export interface RenderStateOverloads<
         KnownStates
       >,
       Deferred
-    >
+    >,
+    SharedInclude,
+    SharedCustom
   >;
   (
     render: TypedRenderStateCallback<
@@ -571,15 +856,15 @@ export interface RenderStateOverloads<
         KnownStates
       >,
       Deferred
-    >
+    >,
+    SharedInclude,
+    SharedCustom
   >;
 }
 
-type RenderStateReference = (
+type RenderStateReference =
   | { readonly [definedRenderStateSymbol]: AnyRenderStateDefinition }
-  | LazyRenderState<AnyRenderStateDefinition>
-) &
-  StateComposableHandle<any>;
+  | LazyRenderState<AnyRenderStateDefinition>;
 
 type ReferenceDefinition<Ref extends RenderStateReference> =
   Ref extends LazyRenderState<infer Definition>
@@ -600,7 +885,12 @@ type FromStateEntry<
     : Extract<
           Ref[Exclude<
             keyof Ref,
-            'asComposable' | typeof definedRenderStateSymbol
+            | 'asComposable'
+            | 'as'
+            | 'options'
+            | 'props'
+            | 'createRenderState'
+            | typeof definedRenderStateSymbol
           >],
           LazyRenderState<AnyRenderStateDefinition>
         > extends never
@@ -793,20 +1083,18 @@ type FromStateDefinition<
 };
 
 /** Creates a state with inherited props and a composable reference to its source. */
-export type CreateRenderStateFromState<
+type CreateRenderStateFromReference<
   Resources extends ReadonlyArray<ResourceDefinition>,
   Options extends InPropsDefinition<Resources>,
   Shared extends ComposableComponents,
+  Ref extends RenderStateReference,
 > = <
-  const Ref extends RenderStateReference,
   const State extends RenderStateName = 'default',
   const CustomProps extends CustomPropsObject = {},
   const Local extends ComposableComponents = {},
-  const IncludeProps extends
-    | IncludedProps<FromStateInProps<Resources, Options, Shared, Ref, Local>>
-    | undefined = undefined,
+  const IncludeProps extends Record<string, unknown> | 'all' =
+    DefaultReferenceIncludes<Ref, CustomProps>,
 >(definition: {
-  ref: Ref;
   /**
    * Defer Ref rendering through React.lazy. Defaults to false.
    */
@@ -814,14 +1102,20 @@ export type CreateRenderStateFromState<
   state?: State;
   props?: {
     custom?: CustomProps & CustomPropsInput<CustomProps>;
-    include?: IncludeProps &
-      Record<
-        Exclude<
-          keyof IncludeProps,
-          keyof FromStateInProps<Resources, Options, Shared, Ref, Local>
-        >,
-        never
-      >;
+    include?: (
+      | 'all'
+      | IncludedProps<FromStateInProps<Resources, Options, Shared, Ref, Local>>
+    ) &
+      IncludeProps &
+      (IncludeProps extends object
+        ? Record<
+            Exclude<
+              keyof IncludeProps,
+              keyof FromStateInProps<Resources, Options, Shared, Ref, Local>
+            >,
+            never
+          >
+        : unknown);
   };
   composables?: (
     create: CreateLayoutComposable<LayoutResourceKey<Resources>>,
@@ -835,7 +1129,11 @@ export type CreateRenderStateFromState<
     State,
     CustomProps,
     Local,
-    IncludeProps
+    IncludeProps extends 'all'
+      ? AllIncludedProps<
+          FromStateInProps<Resources, Options, Shared, Ref, Local>
+        >
+      : IncludeProps
   >['render'];
 }) => BoundRenderStateFragment<
   Resources,
@@ -851,7 +1149,87 @@ export type CreateRenderStateFromState<
       State,
       CustomProps,
       Local,
-      IncludeProps
+      IncludeProps extends 'all'
+        ? AllIncludedProps<
+            FromStateInProps<Resources, Options, Shared, Ref, Local>
+          >
+        : IncludeProps
+    >
+  >
+>;
+
+export type CreateRenderStateFromState<
+  Resources extends ReadonlyArray<ResourceDefinition>,
+  Options extends InPropsDefinition<Resources>,
+  Shared extends ComposableComponents,
+> = <
+  const Ref extends RenderStateReference,
+  const State extends RenderStateName = 'default',
+  const CustomProps extends CustomPropsObject = {},
+  const Local extends ComposableComponents = {},
+  const IncludeProps extends Record<string, unknown> | 'all' =
+    DefaultReferenceIncludes<Ref, CustomProps>,
+>(definition: {
+  ref: Ref;
+  /**
+   * Defer Ref rendering through React.lazy. Defaults to false.
+   */
+  lazy?: boolean;
+  state?: State;
+  props?: {
+    custom?: CustomProps & CustomPropsInput<CustomProps>;
+    include?: (
+      | 'all'
+      | IncludedProps<FromStateInProps<Resources, Options, Shared, Ref, Local>>
+    ) &
+      IncludeProps &
+      (IncludeProps extends object
+        ? Record<
+            Exclude<
+              keyof IncludeProps,
+              keyof FromStateInProps<Resources, Options, Shared, Ref, Local>
+            >,
+            never
+          >
+        : unknown);
+  };
+  composables?: (
+    create: CreateLayoutComposable<LayoutResourceKey<Resources>>,
+    states: {},
+  ) => Local & { Ref?: never };
+  render: FromStateDefinition<
+    Resources,
+    Options,
+    Shared,
+    Ref,
+    State,
+    CustomProps,
+    Local,
+    IncludeProps extends 'all'
+      ? AllIncludedProps<
+          FromStateInProps<Resources, Options, Shared, Ref, Local>
+        >
+      : IncludeProps
+  >['render'];
+}) => BoundRenderStateFragment<
+  Resources,
+  Options,
+  Shared,
+  FromStateEntry<
+    Ref,
+    FromStateDefinition<
+      Resources,
+      Options,
+      Shared,
+      Ref,
+      State,
+      CustomProps,
+      Local,
+      IncludeProps extends 'all'
+        ? AllIncludedProps<
+            FromStateInProps<Resources, Options, Shared, Ref, Local>
+          >
+        : IncludeProps
     >
   >
 >;
@@ -1028,13 +1406,213 @@ export function createRenderStateBuilder<
   SharedInclude,
   SharedCustom
 > {
+  function attachStateHelpers<Value extends object>(
+    fragment: Value,
+    definitionInput:
+      | AnyRenderStateDefinition
+      | (() => AnyRenderStateDefinition),
+  ) {
+    function readDefinition() {
+      return typeof definitionInput === 'function'
+        ? definitionInput()
+        : definitionInput;
+    }
+
+    for (const key of ['options', 'props', 'createRenderState', 'as']) {
+      if (Object.hasOwn(fragment, key)) {
+        throw new LayoutConfigurationError(
+          `Render state name "${key}" is reserved`,
+        );
+      }
+    }
+    function as(input: {
+      state: string;
+      displayName?: string;
+      render?: AnyRenderStateDefinition['render'];
+    }) {
+      if (typeof input.state !== 'string' || !input.state) {
+        throw new LayoutConfigurationError(
+          'as requires a non-empty state name.',
+        );
+      }
+
+      if (input.render) {
+        return createRenderState.fromState({
+          ...input,
+          render: input.render,
+          ref: fragment as RenderStateReference,
+        });
+      }
+
+      const entry = Object.values(fragment)[0];
+
+      if (isLazyRenderState(entry)) {
+        let resolved: AnyRenderStateDefinition | undefined;
+        const lazyState = createRenderState.lazy({
+          ...entry[lazyOptionsSymbol],
+          load: async () => {
+            if (entry.status === 'error') {
+              entry[lazyLoaderSymbol].reset();
+            }
+            const source = await entry[lazyLoaderSymbol].get();
+            resolved = {
+              ...source,
+              state: input.state,
+              displayName: input.displayName,
+            };
+
+            return {
+              Alias: toFragment(resolved),
+            };
+          },
+        });
+        Object.assign(lazyState, {
+          displayName: input.displayName,
+        });
+        const result = {
+          [input.state]: lazyState,
+        };
+        Object.defineProperty(result, definedRenderStateSymbol, {
+          value: lazyState,
+        });
+
+        return attachStateHelpers(
+          withStateComposable(result, {
+            input: lazyState,
+            name: input.state,
+          }),
+          () => {
+            if (!resolved) {
+              throw new LayoutConfigurationError(
+                'Preload the lazy render state before reading its schemas.',
+              );
+            }
+
+            return resolved;
+          },
+        );
+      }
+
+      const definition = {
+        ...readDefinition(),
+        state: input.state,
+        displayName: input.displayName,
+      };
+
+      return isDeferredRenderState(entry)
+        ? createRenderState.defer(definition)
+        : createFragment(definition);
+    }
+
+    Object.defineProperties(fragment, {
+      as: {
+        value: as,
+      },
+      options: {
+        value: createSchemaAccessor(() =>
+          readOptionDefinitions(
+            _arguments.options,
+            _arguments.resources,
+            readDefinition().state ?? 'default',
+          ),
+        ),
+      },
+      props: {
+        value: createSchemaAccessor(() =>
+          readPropDefinitions(
+            {
+              ...readOptionDefinitions(
+                _arguments.options,
+                _arguments.resources,
+                readDefinition().state ?? 'default',
+              ),
+              ...readPresetDefinitions(
+                _arguments.resources,
+                readDefinition().state ?? 'default',
+                _arguments.composables as never,
+              ),
+              ...readPresetDefinitions(
+                _arguments.resources,
+                readDefinition().state ?? 'default',
+                readDefinition().composables,
+              ),
+            },
+            readDefinition().props,
+          ),
+        ),
+      },
+      createRenderState: {
+        value: (input: Parameters<typeof createRenderState.fromState>[0]) =>
+          createRenderState.fromState({
+            ...input,
+            ref: fragment as RenderStateReference,
+          }),
+      },
+    });
+
+    return fragment;
+  }
+
+  function createFragment(
+    definition: AnyRenderStateDefinition & { [layoutDebug]?: unknown },
+  ) {
+    return attachStateHelpers(toFragment(definition), definition);
+  }
+
+  function normalizeStateDefinition(
+    input: AnyRenderStateDefinition | RenderStateCallback,
+  ) {
+    const normalized = normalizeDefinition(input);
+    const declared =
+      declaredStatePropsSymbol in normalized
+        ? normalized[declaredStatePropsSymbol]
+        : normalized.props;
+    const include = declared?.include as unknown;
+    const name = normalized.state ?? 'default';
+    const available =
+      include === 'all'
+        ? {
+            ...readOptionDefinitions(
+              _arguments.options,
+              _arguments.resources,
+              name,
+            ),
+            ...readPresetDefinitions(
+              _arguments.resources,
+              name,
+              _arguments.composables as never,
+            ),
+            ...readPresetDefinitions(
+              _arguments.resources,
+              name,
+              normalized.composables,
+            ),
+          }
+        : {};
+    const local =
+      include === 'all'
+        ? {
+            ...declared,
+            include: Object.fromEntries(
+              Object.keys(available).map((key) => [key, true]),
+            ),
+          }
+        : declared;
+
+    return {
+      ...normalized,
+      props: mergeLayoutProps(_arguments.props, local),
+      [declaredStatePropsSymbol]: local,
+    };
+  }
+
   function createRenderState(
     input: AnyRenderStateDefinition | RenderStateCallback,
   ) {
-    const definition = normalizeDefinition(input);
+    const definition = normalizeStateDefinition(input);
     const debug = getLayoutDebug(input);
 
-    return toFragment(
+    return createFragment(
       debug
         ? {
             ...definition,
@@ -1050,6 +1628,7 @@ export function createRenderStateBuilder<
     ref: RenderStateReference;
     lazy?: boolean;
     state?: string;
+    displayName?: string;
     props?: AnyRenderStateDefinition['props'];
     composables?: AnyRenderStateDefinition['composables'];
     render: AnyRenderStateDefinition['render'];
@@ -1059,18 +1638,25 @@ export function createRenderStateBuilder<
       : Object.values(input.ref)[0];
 
     if (isLazyRenderState(entry)) {
+      let resolvedDerived: AnyRenderStateDefinition | undefined;
       const lazyState = createRenderState.lazy(async () => {
         if (entry.status === 'error') {
           entry[lazyLoaderSymbol].reset();
         }
         const source = await entry[lazyLoaderSymbol].get();
 
+        const derived = createRenderState.fromState({
+          ...input,
+          ref: toFragment(source),
+        }) as { [definedRenderStateSymbol]: AnyRenderStateDefinition };
+        resolvedDerived = derived[definedRenderStateSymbol];
+
         return {
-          Derived: createRenderState.fromState({
-            ...input,
-            ref: toFragment(source),
-          }),
+          Derived: derived,
         };
+      });
+      Object.assign(lazyState, {
+        displayName: input.displayName,
       });
       const name = input.state ?? 'default';
       const fragment = {
@@ -1081,10 +1667,21 @@ export function createRenderStateBuilder<
         value: lazyState,
       });
 
-      return withStateComposable(fragment, {
-        input: lazyState,
-        name,
-      });
+      return attachStateHelpers(
+        withStateComposable(fragment, {
+          input: lazyState,
+          name,
+        }),
+        () => {
+          if (!resolvedDerived) {
+            throw new LayoutConfigurationError(
+              'Preload the lazy render state before reading its schemas.',
+            );
+          }
+
+          return resolvedDerived;
+        },
+      );
     }
 
     const source = isDeferredRenderState(entry)
@@ -1100,29 +1697,65 @@ export function createRenderStateBuilder<
     }
 
     const custom = input.props?.custom ?? {};
+    const requestedIncludes = input.props?.include as unknown;
+    const allAvailable =
+      requestedIncludes === 'all'
+        ? {
+            ...readOptionDefinitions(
+              _arguments.options,
+              _arguments.resources,
+              input.state ?? 'default',
+            ),
+            ...readPresetDefinitions(
+              _arguments.resources,
+              source.state ?? 'default',
+              _arguments.composables as never,
+            ),
+            ...readPresetDefinitions(
+              _arguments.resources,
+              source.state ?? 'default',
+              source.composables,
+            ),
+            ...normalizeCustomProps(source.props?.custom ?? {}),
+            ...readPresetDefinitions(
+              _arguments.resources,
+              input.state ?? 'default',
+              input.composables,
+            ),
+          }
+        : {};
     const includes =
-      input.props?.include ??
-      Object.fromEntries(
-        Object.entries({
-          ...source.props?.include,
-          ...Object.fromEntries(
-            Object.entries(source.props?.custom ?? {}).map(([key, prop]) => [
-              key,
-              {
-                required:
-                  typeof prop === 'string'
-                    ? prop === 'required'
-                    : !acceptsUndefined(prop),
-                suppliedVia: 'component',
-              },
-            ]),
-          ),
-        }).filter(([key]) => !(key in custom)),
-      );
+      requestedIncludes === 'all'
+        ? Object.fromEntries(
+            Object.keys(allAvailable)
+              .filter((key) => !(key in custom))
+              .map((key) => [key, true]),
+          )
+        : (input.props?.include ??
+          Object.fromEntries(
+            Object.entries({
+              ...source.props?.include,
+              ...Object.fromEntries(
+                Object.entries(source.props?.custom ?? {}).map(
+                  ([key, prop]) => [
+                    key,
+                    {
+                      required:
+                        typeof prop === 'string'
+                          ? prop === 'required'
+                          : !acceptsUndefined(prop),
+                      suppliedVia: 'component',
+                    },
+                  ],
+                ),
+              ),
+            }).filter(([key]) => !(key in custom)),
+          ));
 
-    return toFragment({
+    return createFragment({
       [layoutDebug]: getLayoutDebug(input),
       state: input.state ?? 'default',
+      displayName: input.displayName,
       props: {
         custom,
         include: includes,
@@ -1168,6 +1801,7 @@ export function createRenderStateBuilder<
             ),
           },
         };
+        delete referenceSource[declaredStatePropsSymbol];
         const Ref = createStateComposable(
           {
             input:
@@ -1208,7 +1842,7 @@ export function createRenderStateBuilder<
   createRenderState.defer = (
     input: AnyRenderStateDefinition | RenderStateCallback,
   ) => {
-    const definition = normalizeDefinition(input);
+    const definition = normalizeStateDefinition(input);
 
     const deferred = {
       [deferredRenderStateSymbol]: {
@@ -1225,10 +1859,13 @@ export function createRenderStateBuilder<
       value: definition,
     });
 
-    return withStateComposable(fragment, {
-      input: deferred,
-      name: definition.state ?? 'default',
-    });
+    return attachStateHelpers(
+      withStateComposable(fragment, {
+        input: deferred,
+        name: definition.state ?? 'default',
+      }),
+      definition,
+    );
   };
 
   createRenderState.lazy = (

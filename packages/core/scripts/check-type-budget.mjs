@@ -7,9 +7,11 @@ import { spawnSync } from 'node:child_process';
 // Includes implicit children contracts, schema regressions, render benchmark consumer types,
 // resource renderer inference, segment completion / wildcard factory consumer types,
 // conditional descendant selectors, display-name mappings, and typed segment consumer tests.
-// Resource-accessor and native-schema integration regressions bring the measured
-// total to 5,202,813; retain roughly 2% headroom for this source-and-tests budget.
-const instantiationBudget = 5_300_000;
+// Schema accessors, include-all inference, chained derivation, and their consumer
+// regression tests, including state aliases and display-name inference, measure
+// roughly 5.9 million instantiations after avoiding redundant
+// shared-contract expansion and metadata traversal. Retain roughly 2% headroom.
+const instantiationBudget = 6_000_000;
 
 const result = spawnSync('tsc --noEmit --extendedDiagnostics', {
   encoding: 'utf8',

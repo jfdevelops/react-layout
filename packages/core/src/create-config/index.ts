@@ -25,6 +25,9 @@ export type {
   RenderStateComposablesDefinition,
   RenderStateContext,
   RenderStateFragment,
+  RenderStateHandle,
+  AsRenderState,
+  AllIncludedProps,
   RenderStateName,
   RenderStateOverloads,
   RenderStateProps,
@@ -32,6 +35,7 @@ export type {
 } from './render-state';
 export type {
   BoundDefineResourceLayout,
+  BoundDefineResourceLayoutWithShell,
   CreateDefinedResourceLayoutOptions,
   CreateDefinedResourceLayoutResult,
   DefinedResourceLayoutInput,
@@ -231,3 +235,8 @@ export type {
   ResourceRendererContext,
 } from './renderer-types';
 export type { PathParamsOptions } from './for-paths/params';
+
+export type {
+  SchemaAccessor,
+  EffectivePropDefinitions,
+} from './schema-accessor';

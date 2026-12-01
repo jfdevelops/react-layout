@@ -217,6 +217,31 @@ A failed prop throws a contextual `PropError`. Its `path`, `layoutName` and `res
 
 The devtools show each prop's type, schema vendor and requirement without validating anything. Predicate-based schemas such as `reactNode()` carry a name so they appear as `ReactNode`; unknown schemas show `unknown`. See [Develop and debug](./develop-and-debug.md).
 
+## Read and reuse schema definitions
+
+`createDefinedResourceLayout` and created render states expose `options` and `props` accessors. Use them to share validators or derive types from a declared contract instead of maintaining duplicate interfaces.
+
+| Accessor | Definitions returned |
+| --- | --- |
+| `factory.options` | Available option schemas, including options not selected by shared props. |
+| `factory.props` | The shared include selection merged with shared custom prop schemas. |
+| `state.options` | The option schemas bound to the state's factory. |
+| `state.props` | The state's effective include selection and custom schemas, including shared and inherited props. |
+
+Call an accessor or `.raw()` to read its schema map. `.raw(select)` transforms that map, and `.pick('title', 'description')` returns another accessor narrowed to those keys. The selected schemas keep their inferred types. Custom schemas override included schemas with the same name. An include override of `'optional'` wraps its schema to accept `undefined`; the original option schema remains available through `options`. The built-in `children` schema is included in effective `props`.
+
+```ts
+const titleSchema = factory.options.raw().title;
+const selectedSchemas = factory.options.pick('title', 'description').raw();
+const stateSchemas = frame.props.raw();
+```
+
+Here `factory` and `frame` are the definitions from [Render states](./render-states.md#derive-from-a-created-state-directly). Accessors return validator definitions; they do not expose creation-time values or current component props. Their results are intended for reading and reuse, so do not mutate the schema map.
+
+Schema accessors and `props.include: 'all'` can enumerate option maps, option callbacks returning maps, and inspectable Zod, Valibot, or ArkType object schemas. Standard Schema itself does not expose object fields. If an object schema hides its field definitions, use a map of individual prop schemas; enumeration raises `LayoutConfigurationError` instead of returning an incomplete contract. Existing explicit include maps remain available for opaque object schemas.
+
+Reading preset schemas evaluates the composables definition without rendering its components. Keep composables definitions pure. For a state derived from a code-split reference, preload its lazy state entry or render it before reading `props`; unresolved metadata raises `LayoutConfigurationError`. Eager and deferred states expose their schemas immediately. The raw handle returned by `createRenderState.lazy` keeps its loading API; derive a state with `fromState` to use schema accessors.
+
 ## Next steps
 
 - [Render states](./render-states.md) uses `props.custom` for per-state props.

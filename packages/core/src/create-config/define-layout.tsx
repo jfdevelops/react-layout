@@ -1,4 +1,8 @@
 import {
+  declaredStatePropsSymbol,
+  mergeRenderStateProps,
+} from './render-state';
+import {
   createLayoutResourcesAccessor,
   type LayoutResourcesAccessor,
 } from './resource-accessor';
@@ -1067,6 +1071,15 @@ function getSynchronousRenderStateDefinition(
     : undefined;
 }
 
+type StateDisplayName<Input, Fallback extends string> =
+  UnwrapRenderState<Input> extends { displayName?: infer DisplayName }
+    ? Extract<DisplayName, string> extends never
+      ? Fallback
+      :
+          | Extract<DisplayName, string>
+          | (undefined extends DisplayName ? Fallback : never)
+    : Fallback;
+
 type ResourceLayoutStateComponents<
   Name extends string,
   Resource extends string,
@@ -1078,7 +1091,7 @@ type ResourceLayoutStateComponents<
   States extends Record<string, unknown>
     ? {
         [State in Exclude<keyof States & string, 'default'>]: BaseComponent<
-          `${Name}.${State}`,
+          StateDisplayName<States[State], `${Name}.${State}`>,
           Show<
             OptionalStateChildren<
               ResolveCallProps<RenderStateCustomProps<States[State]>> &
@@ -1917,14 +1930,14 @@ function defineResourceLayoutImpl<
         label: 'default',
         unresolved: createdDefaultState,
         details: {
-          props: mergeLayoutProps(legacyLayoutProps, defaultState.props),
+          props: mergeRenderStateProps(legacyLayoutProps, defaultState),
           propSchemas: resolvedOptions,
         },
       });
     }
 
     const render = defaultState.render;
-    const layoutProps = mergeLayoutProps(legacyLayoutProps, defaultState.props);
+    const layoutProps = mergeRenderStateProps(legacyLayoutProps, defaultState);
     const customLayoutProps = normalizeCustomProps(layoutProps?.custom ?? {});
     const includeLayoutProps = layoutProps?.include;
     const layoutOptionValues = layoutOptionProps as Record<string, unknown>;
@@ -2419,6 +2432,12 @@ function defineResourceLayoutImpl<
           );
         }
 
+        Object.assign(LazyStateComponent, {
+          displayName:
+            (input as { displayName?: string }).displayName ??
+            `${name}.${stateName}`,
+        });
+
         return LazyStateComponent;
       }
 
@@ -2496,6 +2515,10 @@ function defineResourceLayoutImpl<
         );
       }
 
+      Object.assign(DeferredStateComponent, {
+        displayName: StateComponent.displayName,
+      });
+
       return DeferredStateComponent;
     }
 
@@ -2512,7 +2535,7 @@ function defineResourceLayoutImpl<
           unresolved: false,
           source: getLayoutDebug(definition)?.source,
           details: {
-            props: mergeLayoutProps(legacyLayoutProps, definition.props),
+            props: mergeRenderStateProps(legacyLayoutProps, definition),
             propSchemas: resolvedOptions,
           },
         });
@@ -2554,7 +2577,7 @@ function defineResourceLayoutImpl<
           layout: {
             composables: stateComposables,
             props: optionalStateChildren(
-              mergeLayoutProps(legacyLayoutProps, definition.props),
+              mergeRenderStateProps(legacyLayoutProps, definition),
             ),
             render: stateRender,
           },
@@ -2574,7 +2597,8 @@ function defineResourceLayoutImpl<
         displayName?: string;
       };
 
-      StateComponent.displayName = `${name}.${stateName}`;
+      StateComponent.displayName =
+        definition.displayName ?? `${name}.${stateName}`;
 
       return StateComponent;
     }
@@ -2810,7 +2834,10 @@ function defineResourceLayoutImpl<
         ? optionDefinitions(resolvedOptions)
         : resolvedInProps,
       normalizeCustomProps(
-        mergeLayoutProps(layout.props, defaultState?.props)?.custom ?? {},
+        (defaultState
+          ? mergeRenderStateProps(layout.props, defaultState)
+          : layout.props
+        )?.custom ?? {},
       ),
     );
   }
@@ -3057,8 +3084,22 @@ type PlainStateWithDefaults<
   CustomProps extends CustomPropsObject,
 > = UnwrapRenderState<Input> & {
   props: {
-    include: MergeContract<IncludeProps, RenderStateIncludeProps<Input>>;
-    custom: MergeContract<CustomProps, RenderStateCustomProps<Input>>;
+    include: UnwrapRenderState<Input> extends {
+      [declaredStatePropsSymbol]: { include: infer Declared };
+    }
+      ? MergeContract<
+          MergeContract<RenderStateIncludeProps<Input>, IncludeProps>,
+          Declared
+        >
+      : MergeContract<IncludeProps, RenderStateIncludeProps<Input>>;
+    custom: UnwrapRenderState<Input> extends {
+      [declaredStatePropsSymbol]: { custom: infer Declared };
+    }
+      ? MergeContract<
+          MergeContract<RenderStateCustomProps<Input>, CustomProps>,
+          Declared
+        >
+      : MergeContract<CustomProps, RenderStateCustomProps<Input>>;
   };
 };
 
@@ -4158,6 +4199,9 @@ function defineResourceLayoutWithLayoutImpl(
 
   const base = defineResourceLayoutImpl({
     [layoutDebug]: getLayoutDebug(options),
+    [lazyDefaultsSymbol]: (
+      options as { [lazyDefaultsSymbol]?: () => LazyResourceStates }
+    )[lazyDefaultsSymbol],
     resources,
     options: inProps,
     name: options.name,
