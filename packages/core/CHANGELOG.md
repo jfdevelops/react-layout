@@ -1,5 +1,15 @@
 # @jfdevelops/react-layout
 
+## 4.4.0
+
+### Minor Changes
+
+- d6d40c1: Add state-bound createRenderState derivation and as() aliases with optional rendering and display names, include: 'all' for render-state builders, and typed options and effective props schema accessors on shared factories and created states.
+
+### Patch Changes
+
+- 6d3296a: Fix host and render-state include completions and expose withShell on bound layout factories, including hosted surfaces.
+
 ## 4.3.0
 
 ### Minor Changes
