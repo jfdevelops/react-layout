@@ -53,7 +53,7 @@ export type DefineResourceSurface<Parent extends NonEmptyResources> = <
     CustomProps,
     Naming
   > & {
-    host?: Host & { surface?: never };
+    host?: SurfaceHost<Parent> & Host & { surface?: never };
   },
 ) => CreateDefinedResourceLayoutResult<
   SurfaceResources<Resources, SelectedHost<Parent, Host>>,
@@ -110,6 +110,7 @@ export function createResourceSurface<Parent extends NonEmptyResources>(
 
     Object.assign(defineHostedLayout, {
       lazy: defineLayout.lazy,
+      withShell: defineHostedLayout,
     });
 
     return Object.assign(result, {

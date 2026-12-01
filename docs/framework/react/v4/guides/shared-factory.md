@@ -142,6 +142,24 @@ export const { createResourceLayout, createResourceConfig } = defineResourceLayo
 });
 ```
 
+## Mount a shell above the pages
+
+Use the bound factory's `defineResourceLayout.withShell` when application chrome should stay mounted as resource pages change. Pass a `shell` block alongside the same flat `render`, `props`, and `composables` fields accepted by `defineResourceLayout`.
+
+```tsx
+const { Shell, createResourceLayout } = defineResourceLayout.withShell({
+  shell: {
+    render: (_props, { children }) => <div>{children}</div>,
+  },
+  render: {
+    ...layoutState,
+    ...defaultState,
+  },
+});
+```
+
+Mount `Shell` once around your router outlet. Pages created by this definition report their current resource to the shell. Shell props and composables have their own contract; declare those inside `shell`. The unbound equivalent is `defineResourceLayout.withLayout`, described in [Resources and layouts](./resource-layouts.md).
+
 ## Create and render a resource page
 
 Create `services/page-layout.tsx`:

@@ -44,6 +44,8 @@ import {
   defineResourceLayout,
   type LayoutIncludeProps,
   type LayoutProps,
+  type ShellLayoutDefinition,
+  type ResourceLayoutShellComponent,
   type LayoutResourcesAccessor,
   type ResourceLayoutConfig,
   type CreateViewMapRenderStatesOptions,
@@ -127,6 +129,191 @@ type BoundLayoutInput<
   (Definition extends { name?: infer Name } ? { name?: Name } : {});
 
 /** A `defineResourceLayout` function with its shared configuration pre-bound. */
+export type BoundDefineResourceLayoutWithShell<
+  in out Resources extends NonEmptyResources,
+  in out Options extends InPropsDefinition<Resources>,
+  in out Composables extends ComposableComponents,
+  out DefaultNamespace extends boolean = false,
+  out SharedInclude extends LayoutIncludeProps<
+    Resources,
+    Options,
+    Composables
+  > = {},
+  in out SharedCustom extends CustomPropsObject = {},
+  out DefaultNaming extends
+    | LayoutNameInput<LayoutResourceKey<Resources>>
+    | undefined = undefined,
+> = {
+  /**
+   * Defines a layout whose `render` map contains the required `default` state
+   * and any built-in or custom compound component states.
+   * Keep this overload first so incomplete render objects suggest state keys.
+   * Use `createRenderState` for state-local `composables(create)` callbacks;
+   * the helper infers their render context independently of the enclosing map.
+   */
+  <
+    ShellComposables extends ComposableComponents,
+    const ShellInclude extends LayoutIncludeProps<
+      Resources,
+      Options,
+      ShellComposables
+    >,
+    ShellCustom extends CustomPropsObject,
+    const Render extends { default: unknown } & Record<string, unknown>,
+    LocalComposables extends ComposableComponents = {},
+    Namespace extends boolean = DefaultNamespace,
+    const IncludeProps extends LayoutIncludeProps<
+      Resources,
+      Options,
+      MergeContract<Composables, LocalComposables>
+    > = {},
+    CustomProps extends CustomPropsObject = {},
+    const Naming extends
+      | LayoutNameInput<
+          LayoutResourceKey<Resources>,
+          ('default' | keyof Render) & string
+        >
+      | undefined = DefaultNaming,
+  >(
+    layout: {
+      shell: ShellLayoutDefinition<
+        Resources,
+        Options,
+        ShellComposables,
+        ShellInclude,
+        ShellCustom
+      >;
+    } & Omit<
+      BoundLayoutInput<
+        CreateViewMapRenderStatesOptions<
+          Resources,
+          Options,
+          MergeContract<Composables, LocalComposables>,
+          MergeContract<SharedInclude, IncludeProps>,
+          MergeContract<SharedCustom, CustomProps>,
+          Render,
+          Namespace
+        >
+      >,
+      'composables' | 'name' | 'props'
+    > & {
+        name?: Naming;
+        props?: TypedPropsContract<
+          LayoutIncludeProps<
+            Resources,
+            Options,
+            MergeContract<Composables, LocalComposables>
+          > &
+            IncludeProps,
+          CustomProps
+        >;
+        composables?: (
+          create: CreateLayoutComposable<LayoutResourceKey<Resources>>,
+          states: RenderStateReferences<
+            Resources,
+            Options,
+            Composables,
+            Render
+          >,
+        ) => LocalComposables;
+      },
+  ): DefinedResourceLayoutFromStates<
+    Resources,
+    Options,
+    MergeContract<Composables, LocalComposables>,
+    Render,
+    Namespace,
+    MergeContract<SharedInclude, IncludeProps>,
+    MergeContract<SharedCustom, CustomProps>,
+    Naming
+  > & {
+    Shell: ResourceLayoutShellComponent<
+      Resources,
+      Options,
+      ShellComposables,
+      ShellInclude,
+      ShellCustom
+    >;
+  };
+  /**
+   * Defines a layout whose `render` value is a single default-state callback.
+   */
+  <
+    ShellComposables extends ComposableComponents = {},
+    const ShellInclude extends LayoutIncludeProps<
+      Resources,
+      Options,
+      ShellComposables
+    > = {},
+    ShellCustom extends CustomPropsObject = {},
+    const IncludeProps extends LayoutIncludeProps<
+      Resources,
+      Options,
+      MergeContract<Composables, LocalComposables>
+    > = {},
+    CustomProps extends CustomPropsObject = {},
+    LocalComposables extends ComposableComponents = {},
+    Namespace extends boolean = DefaultNamespace,
+    const Naming extends
+      | LayoutNameInput<LayoutResourceKey<Resources>, 'default'>
+      | undefined = DefaultNaming,
+  >(
+    layout: {
+      shell: ShellLayoutDefinition<
+        Resources,
+        Options,
+        ShellComposables,
+        ShellInclude,
+        ShellCustom
+      >;
+    } & Omit<
+      BoundLayoutInput<
+        CreateViewMapFunctionRenderOptions<
+          Resources,
+          Options,
+          MergeContract<Composables, LocalComposables>,
+          MergeContract<SharedInclude, IncludeProps>,
+          MergeContract<SharedCustom, CustomProps>,
+          Namespace
+        >
+      >,
+      'composables' | 'name' | 'props'
+    > & {
+        name?: Naming;
+        props?: TypedPropsContract<
+          LayoutIncludeProps<
+            Resources,
+            Options,
+            MergeContract<Composables, LocalComposables>
+          > &
+            IncludeProps,
+          CustomProps
+        >;
+        composables?: (
+          create: CreateLayoutComposable<LayoutResourceKey<Resources>>,
+          states: {},
+        ) => LocalComposables;
+      },
+  ): DefinedResourceLayout<
+    Resources,
+    Options,
+    MergeContract<Composables, LocalComposables>,
+    MergeContract<SharedInclude, IncludeProps>,
+    MergeContract<SharedCustom, CustomProps>,
+    {},
+    Namespace,
+    Naming
+  > & {
+    Shell: ResourceLayoutShellComponent<
+      Resources,
+      Options,
+      ShellComposables,
+      ShellInclude,
+      ShellCustom
+    >;
+  };
+};
+
 export type BoundDefineResourceLayout<
   in out Resources extends NonEmptyResources,
   in out Options extends InPropsDefinition<Resources>,
@@ -137,7 +324,7 @@ export type BoundDefineResourceLayout<
     Options,
     Composables
   > = {},
-  out SharedCustom extends CustomPropsObject = {},
+  in out SharedCustom extends CustomPropsObject = {},
   out DefaultNaming extends
     | LayoutNameInput<LayoutResourceKey<Resources>>
     | undefined = undefined,
@@ -258,6 +445,18 @@ export type BoundDefineResourceLayout<
     {},
     Namespace,
     Naming
+  >;
+  /**
+   * Defines a once-mounted shell alongside the resource render states.
+   */
+  withShell: BoundDefineResourceLayoutWithShell<
+    Resources,
+    Options,
+    Composables,
+    DefaultNamespace,
+    SharedInclude,
+    SharedCustom,
+    DefaultNaming
   >;
   /**
    * Creates a lazy proxy for the single library-defined component exported by
@@ -456,14 +655,23 @@ export function createDefinedResourceLayout<
     const localComposables = layout.composables as
       | LayoutComposablesDefinition<Resources, ComposableComponents>
       | undefined;
-    const definition = defineBoundLayout({
+    const { shell, ...pageLayout } = layout;
+    const define = shell
+      ? (input: Record<string, unknown>) =>
+          defineResourceLayout.withLayout({
+            ...input,
+            resources,
+            shell,
+          } as never)
+      : defineBoundLayout;
+    const definition = define({
       [lazyDefaultsSymbol]: () => lazyDefaults,
       [layoutDebug]: getLayoutDebug(layout) ?? getLayoutDebug(configuration),
       options,
       name: layout.name ?? configuration.name,
       namespace: layout.namespace ?? configuration.namespace,
       layout: {
-        ...layout,
+        ...pageLayout,
         props: mergeLayoutProps(
           configuration.props,
           layout.props as PropsContract,
@@ -493,6 +701,17 @@ export function createDefinedResourceLayout<
     SharedCustom,
     DefinedFactoryNaming<DefaultNaming>
   >;
+
+  boundDefineResourceLayout.withShell =
+    boundDefineResourceLayout as unknown as BoundDefineResourceLayoutWithShell<
+      Resources,
+      Options,
+      Composables,
+      DefaultNamespace,
+      SharedInclude,
+      SharedCustom,
+      DefinedFactoryNaming<DefaultNaming>
+    >;
 
   boundDefineResourceLayout.lazy = <Module extends Record<string, unknown>>(
     lazyOptions: LazyResourceLayoutOptions<Resources, Module>,

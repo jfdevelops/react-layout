@@ -32,6 +32,7 @@ export type {
 } from './render-state';
 export type {
   BoundDefineResourceLayout,
+  BoundDefineResourceLayoutWithShell,
   CreateDefinedResourceLayoutOptions,
   CreateDefinedResourceLayoutResult,
   DefinedResourceLayoutInput,

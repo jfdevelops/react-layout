@@ -470,7 +470,17 @@ export interface RenderStateOverloads<
       >
     > = {},
   >(
-    definition: TypedRenderStateDefinition<
+    definition: {
+      props?: {
+        include?: IncludedProps<
+          MergedLayoutInProps<
+            Resources,
+            Options,
+            SharedComposables & StateComposables
+          >
+        >;
+      };
+    } & TypedRenderStateDefinition<
       Resources,
       Options,
       State,
@@ -513,7 +523,17 @@ export interface RenderStateOverloads<
       >
     > = {},
   >(
-    definition: Omit<
+    definition: {
+      props?: {
+        include?: IncludedProps<
+          MergedLayoutInProps<
+            Resources,
+            Options,
+            SharedComposables & StateComposables
+          >
+        >;
+      };
+    } & Omit<
       TypedRenderStateDefinition<
         Resources,
         Options,
@@ -802,9 +822,10 @@ export type CreateRenderStateFromState<
   const State extends RenderStateName = 'default',
   const CustomProps extends CustomPropsObject = {},
   const Local extends ComposableComponents = {},
-  const IncludeProps extends
-    | IncludedProps<FromStateInProps<Resources, Options, Shared, Ref, Local>>
-    | undefined = undefined,
+  const IncludeProps extends Record<string, unknown> = DefaultReferenceIncludes<
+    Ref,
+    CustomProps
+  >,
 >(definition: {
   ref: Ref;
   /**
@@ -814,7 +835,10 @@ export type CreateRenderStateFromState<
   state?: State;
   props?: {
     custom?: CustomProps & CustomPropsInput<CustomProps>;
-    include?: IncludeProps &
+    include?: IncludedProps<
+      FromStateInProps<Resources, Options, Shared, Ref, Local>
+    > &
+      IncludeProps &
       Record<
         Exclude<
           keyof IncludeProps,
