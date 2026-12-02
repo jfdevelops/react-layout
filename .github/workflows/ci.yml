@@ -84,7 +84,7 @@ jobs:
         run: pnpm test:release
 
       - name: Check docs
-        run: pnpm check:docs
+        run: pnpm docs:check
 
       - name: Test docs checks
         run: pnpm test:docs

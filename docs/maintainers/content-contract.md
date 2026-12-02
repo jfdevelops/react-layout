@@ -1,6 +1,6 @@
 # Docs content contract
 
-This is the contract between the docs in this repository and any site that renders them. Pages are the only authored source. `docs/docs.json` and every `meta.json` are generated from them by `pnpm generate-docs` and are not committed. The generated manifest carries `schemaVersion: 2`, and a site must refuse a manifest whose schema version it does not know. The checker, `scripts/check-docs.mjs`, enforces the page rules below; the generator, `scripts/docs-manifest.mjs`, defines the manifest.
+This is the contract between the docs in this repository and any site that renders them. Pages are the only authored source. `docs/docs.json` and every `meta.json` are generated from them by `pnpm docs:generate` and are not committed. The generated manifest carries `schemaVersion: 2`, and a site must refuse a manifest whose schema version it does not know. The `@jfdevelops/docs` checker (`pnpm docs:check`) enforces the page rules below, and its generator defines the manifest.
 
 A site integration reads this contract, not the page text. See [site-integration.md](./site-integration.md) for the handoff.
 
@@ -45,7 +45,7 @@ Installation commands in earlier majors pin library and companion packages to ex
 ```json
 {
   "schemaVersion": 2,
-  "generatedBy": "pnpm generate-docs",
+  "generatedBy": "jfdevelops-docs generate",
   "library": { "id": "react-layout", "name": "React Layout", "npmPackage": "...", "repository": "..." },
   "frameworks": [
     {
