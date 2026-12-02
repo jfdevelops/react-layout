@@ -2,6 +2,8 @@
   "name": "view-map-workspace",
   "private": true,
   "scripts": {
+    "docs:generate": "jfdevelops-docs generate && node scripts/unwrap-reference.mjs",
+    "docs:check": "jfdevelops-docs check",
     "dev": "pnpm --filter ./packages/core dev",
     "dev:basic-example": "pnpm --filter basic-example dev",
     "build": "pnpm -r --filter \"@jfdevelops/*\" build",
@@ -10,7 +12,7 @@
     "typecheck:examples": "pnpm --filter basic-example typecheck",
     "test": "pnpm test:release && pnpm -r --filter \"@jfdevelops/*\" test",
     "test:release": "node --test scripts/publish.test.mjs",
-    "test:docs": "node --test scripts/check-docs.test.mjs scripts/markdown-paragraphs.test.mjs",
+    "test:docs": "node --test scripts/markdown-paragraphs.test.mjs",
     "test:watch": "pnpm -r --filter \"@jfdevelops/*\" test:watch",
     "test:ui": "pnpm --filter ./packages/core test:ui",
     "test:coverage": "pnpm --filter ./packages/core test:coverage",
@@ -25,13 +27,12 @@
     "format": "oxfmt . && oxlint --fix --deny-warnings && oxfmt .",
     "format:check": "oxfmt --check .",
     "check:declarations": "node scripts/check-declaration-docs.mjs",
-    "generate-docs": "node scripts/generate-docs.mjs",
-    "check:docs": "node scripts/check-docs.mjs",
     "check:docs-examples": "tsc -p tools/docs/tsconfig.json"
   },
   "devDependencies": {
     "@changesets/cli": "2.31.0",
     "@jfdevelops/cli": "0.11.0",
+    "@jfdevelops/docs": "0.3.0",
     "@jfdevelops/skills": "0.3.1",
     "@stylistic/eslint-plugin": "5.10.0",
     "husky": "9.1.7",

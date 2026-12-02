@@ -53,11 +53,11 @@ The website's working tree on this machine was on branch `docs/client-portal-pla
 
 ### 2. Validate before generating anything
 
-1. In the fetched checkout run `pnpm generate-docs`, then `pnpm check:docs`. Both must exit 0.
+1. In the fetched checkout run `pnpm docs:generate`, then `pnpm docs:check`. Both must exit 0.
 2. Read `docs/docs.json`. Refuse any `schemaVersion` the site does not know (today: 2).
 3. Only then generate the registry. A failure in either step fails the build. Never publish partial docs, and never skip a failing page.
 
-The library's own CI runs the same checker (`pnpm check:docs`), so a bad pin is unlikely, but the website must still run it on what it fetched.
+The library's own CI runs the same checker (`pnpm docs:check`), so a bad pin is unlikely, but the website must still run it on what it fetched.
 
 ### 3. Generate the registry
 
@@ -117,7 +117,7 @@ The renderer must support the contract's Markdown subset:
 | Need | Requirement |
 | --- | --- |
 | Page title | Render frontmatter `title` as the page `h1`. Page bodies have no `#`. |
-| Headings | `##` to `######`, each with an `id` from the GitHub slug algorithm. Reuse `slugifyHeading` and the duplicate suffix rule from `scripts/check-docs.mjs`, and add a test that the site and checker agree on every heading. |
+| Headings | `##` to `######`, each with an `id` from the GitHub slug algorithm. Reuse `slugifyHeading` and the duplicate suffix rule from `@jfdevelops/docs`, and add a test that the site and checker agree on every heading. |
 | Tables | GitHub pipe tables with a header row. |
 | Lists | Ordered, unordered and nested. |
 | Quotes | Multi-line block quotes. Render `**Note:**`, `**Tip:**` and `**Warning:**` openers as callouts. |
@@ -135,7 +135,7 @@ Use an existing, tested Markdown pipeline if that is cheaper than extending the 
 
 - **Trigger.** Today: a change to the pin in the website repo. Later: a `repository_dispatch` or `workflow_dispatch` from a library release workflow, sent only after npm publish succeeded, which opens a pin-update PR rather than deploying directly.
 - **No silent updates.** The site never follows a branch. The published docs are always exactly the pinned commit.
-- **Failure.** If fetching, `check-docs`, manifest parsing or registry generation fails, the build fails and the previous deployment keeps serving. Report the checker's error lines in the CI log.
+- **Failure.** If fetching, the docs check, manifest parsing or registry generation fails, the build fails and the previous deployment keeps serving. Report the checker's error lines in the CI log.
 - **New major.** When the library releases a new major, a docs PR adds a `framework/react/v<major>` directory and moves the reference path in `.gitignore`. The generated manifest picks it up, the checker passes, and the website pin moves. The site code needs no change.
 
 ### 9. Old repository paths
@@ -146,8 +146,8 @@ The six old root docs (`docs/standard-schema.md` and so on) were removed. The we
 
 The website integration is done when every item is true and demonstrated:
 
-1. The build fetches the pinned commit, runs `pnpm generate-docs`, and fails if the commit is missing or generation fails.
-2. The build runs `pnpm check:docs` on the fetched files and fails on any error.
+1. The build fetches the pinned commit, runs `pnpm docs:generate`, and fails if the commit is missing or generation fails.
+2. The build runs `pnpm docs:check` on the fetched files and fails on any error.
 3. A manifest with `schemaVersion` other than 2 fails the build with a clear message.
 4. `/docs/react-layout` redirects to `/docs/react-layout/react/v4` and the target renders.
 5. Every page id in every version's navigation renders at its URL with its frontmatter title as the `h1` and no `#` in the body.

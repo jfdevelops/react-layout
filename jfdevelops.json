@@ -101,7 +101,7 @@
     },
     {
       "path": "tools/docs",
-      "kind": "library",
+      "kind": "app",
       "options": {}
     }
   ],
@@ -181,6 +181,14 @@
     {
       "name": "@tanstack/react-router",
       "options": {}
+    },
+    {
+      "name": "docs",
+      "options": {
+        "package": "packages/core",
+        "name": "React Layout",
+        "examples": "tools/docs/examples"
+      }
     },
     {
       "name": "portless",
@@ -511,6 +519,14 @@
         "name": "jf-naming-conventions"
       },
       "sha256": "6f06b1f73a742e3a695a600d2a5a4d58d6e3f8c8289ef5852349fea269f7b0c0"
+    },
+    {
+      "path": ".github/workflows/docs.yml",
+      "owner": {
+        "type": "addon",
+        "name": "docs"
+      },
+      "sha256": "96671c581549d46bbc622c401c75c98ddb35a26a49724b936822a59ff44b8bdd"
     }
   ]
 }

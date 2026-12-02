@@ -12,7 +12,8 @@ pnpm dev               # library dev server
 pnpm dev:basic-example # run the example app
 pnpm build             # build the library
 pnpm test              # run tests
-pnpm check:docs        # validate the versioned docs
+pnpm docs:generate     # generate the docs navigation and API reference
+pnpm docs:check        # validate the versioned docs
 pnpm check:docs-examples # type-check the embedded v4 examples
 ```
 
