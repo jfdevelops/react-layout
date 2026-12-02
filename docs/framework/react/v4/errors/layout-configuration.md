@@ -17,6 +17,11 @@ order: 10
 
 - A definition has an empty `resources` list: `No resources provided`.
 - A render state uses a reserved name, such as `name`, `props` or `resource`, or `Root` when `namespace` is on: `Render state name "…" is reserved`.
+- A state made with `createRenderState` is named `as`, `options`, `props`, `createRenderState` or `asComposable`: `Render state name "…" is reserved`. This is thrown when the state is created.
+- `.as()` is called without a state name: `as requires a non-empty state name.`
+- An `options` object schema whose fields cannot be listed is read with `options` or `props`, or used with `include: 'all'`: `Cannot enumerate this option schema. Use a map of prop schemas for schema accessors and include: "all".`
+- `options` or `props` is read on a state derived from a lazy state before it loads: `Preload the lazy render state before reading its schemas.`
+- A derived state's own `composables` returns a `Ref` entry: `Composable name "Ref" is reserved by fromState`.
 - `createResourceLayout.forResource` is called without a resource: `"resource" is required when calling "forResource"`.
 - A string other than `children: 'required'` is used for a prop in `props.custom`: `Only custom.children accepts the required shorthand.`
 - `createResourceLayout.makeComposable` is called on a definition that has no composables.

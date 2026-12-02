@@ -56,6 +56,8 @@ export const Directory = definition.createResourceLayout({
 });
 ```
 
+Each state component is named `<page name>.<state>`, such as `UsersLayout.Loading`. A state reused with `.as({ state, displayName })` uses its `displayName` instead, at runtime and in its type. See [Add render states](./render-states.md#reuse-a-state-under-another-name).
+
 Composables also take a name callback, so a slot can be named for each resource. See [Use composables and presets](./composables-and-presets.md#declare-slots). Renderers name their results with `displayName`. See [Share one renderer across routes](./renderers.md#name-the-result).
 
 ## Share a convention

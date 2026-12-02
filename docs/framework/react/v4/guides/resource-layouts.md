@@ -222,7 +222,7 @@ Every page provides its resource to its children. `useResource()` returns it, ty
 
 ## Validate a resource from a URL
 
-A URL gives you a string. `resources.isResource(value)` narrows it, and `resources.parse(value)` returns a valid key or throws an `InvalidResourceError` that lists the keys. Only top-level keys are accepted. Use a resource config's `isSubResourceKey` for sub-resources. See [Connect resources to routes](./route-components.md).
+A URL gives you a string. `resources.isResource(value)` narrows it, and `resources.parse(value)` returns a valid key or throws an `InvalidResourceError` that lists the keys. Only top-level keys are accepted. Use a resource config's `isSubResourceKey` for sub-resources. See [Connect resources to routes](./route-components.md). Added in 4.3.0.
 
 ```tsx example=v4/guides/parse-resource.tsx
 import { defineResourceLayout } from '@jfdevelops/react-layout';

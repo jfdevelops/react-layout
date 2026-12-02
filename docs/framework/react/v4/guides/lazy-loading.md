@@ -200,6 +200,8 @@ export const auditState = createRenderState({
 
 While the state loads, its `fallback` shows. Without one, the layout's `Loading` state shows, then the factory default. A failed import shows the layout's `Error` state, or the factory's lazy `Error` default when the layout has none.
 
+The value `createRenderState.lazy` returns has no `createRenderState`, `as`, `options` or `props`. To derive from it, use `createRenderState.fromState({ ref })`. The derived state's schemas can be read once it has loaded. See [Derive a state](./render-states.md#derive-a-state).
+
 ## Split scoped content
 
 Keep an entry's props in one module and its markup in another, so the markup can import the layout without a circular import. Resource entries, their `components` and `createComponent` accept `lazy` in place of `render`. The two are mutually exclusive. Pass an import function, or `{ load, fallback }`.

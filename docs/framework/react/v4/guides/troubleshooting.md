@@ -77,6 +77,10 @@ An adapter's `reactNode()` rejects a top-level `undefined`. Use the schema libra
 
 An object schema given as `options` must produce an object. A transform that returns something else throws `React Layout options schemas must produce an object.`
 
+### "Cannot enumerate this option schema"
+
+Your `options` is an object schema whose fields cannot be listed, and you read `options` or `props` on a factory or state, or used `include: 'all'`. Only these forms can be listed: Zod `z.object(...)`, optionally wrapped by `.optional()` or a similar wrapper; Valibot `v.object(...)` and `v.strictObject(...)`; and an ArkType object type with at least one key. Other forms throw, such as `v.looseObject`, `v.objectWithRest`, a Zod schema with `.transform()` or `.pipe()`, and an ArkType type that is not a single object. Use a map of schemas for `options`. An explicit include map still renders with the object schema, but the accessors keep throwing. See [Reuse the schemas of a factory or state](./props-and-validation.md#reuse-the-schemas-of-a-factory-or-state) and [`LayoutConfigurationError`](../errors/layout-configuration.md).
+
 ## Render states
 
 ### My `Error` state shows for the page but not for `Page.Loading`
@@ -85,7 +89,11 @@ The `Error` state catches failures in the default state and in deferred and lazy
 
 ### A state name throws `LayoutConfigurationError`
 
-The name is reserved, such as `name`, `props`, `resource`, `call` or `Root` with `namespace: true`. Choose another name.
+The name is reserved, such as `name`, `props`, `resource`, `call` or `Root` with `namespace: true`. A state made with `createRenderState` also cannot be named `as`, `options`, `props`, `createRenderState` or `asComposable`. Choose another name.
+
+### Reading a state's props throws "Preload the lazy render state"
+
+The state derives from a lazy state, and its own entry has not loaded yet, so its schemas are not known. Loading the source is not enough, and an alias needs its own entry loaded too. Call `preload()` on the entry of the state you read, for example `await derived.default.preload()` or `await alias.Detail.preload()`, or render it first. See [Reuse the schemas of a factory or state](./props-and-validation.md#reuse-the-schemas-of-a-factory-or-state).
 
 ## Composables
 

@@ -97,7 +97,7 @@ export const Chrome = createState({
 
 ## 3. Write the states
 
-Each state uses the chrome as a composable, which renders with the calling state. The default state takes the chrome's own props with `Chrome.Chrome.props`, so a page supplies `title` once. It passes them on with `{...props}`.
+Each state uses the chrome as a composable, which renders with the calling state. The default state takes the chrome's own props with `Chrome.Chrome.props`, the contract of the chrome's entry rather than the `Chrome.props` schema accessor, so a page supplies `title` once. It passes them on with `{...props}`.
 
 ```tsx example=v4/tutorial/layout/default-state.tsx
 import { Chrome, createState } from './chrome';

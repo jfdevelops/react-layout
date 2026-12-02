@@ -11,7 +11,8 @@ In this guide you will:
 - declare states inline and in their own files
 - handle render errors with an `Error` state
 - reuse one state inside another
-- derive a state from an existing one
+- derive a state from an existing one or reuse it under another name
+- include every option in a state
 - share chrome across states
 - defer or lazy-load a state
 
@@ -112,6 +113,8 @@ export const usersLayout = defineResourceLayout({
 ```
 
 A callback receives the state's props first and a context second. The context holds `composables`, `resources` (with `resources.current`) and `state`, the name of the state being rendered.
+
+A created state also has `as`, `createRenderState`, `options`, `props` and `asComposable`. They are not enumerable, so spreading a state adds only its entry. A state made with `createRenderState` therefore cannot be named `as`, `options`, `props`, `createRenderState` or `asComposable`, and creating one throws a `LayoutConfigurationError`.
 
 ## Handle render errors
 
@@ -221,7 +224,64 @@ How inheritance works:
 
 ## Derive a state
 
-`createRenderState.fromState` reuses another state's prop contract and renders it through `composables.Ref`.
+Call `createRenderState` on a created state to derive a new state with that state as its source. It takes the same definition as `createRenderState.fromState`, without `ref`. Both render the source as `composables.Ref`, inherit its props when you leave out `include`, and accept their own validators and composables. `state` defaults to `'default'`. A derived state has the same shortcut, so derivations chain. Added in 4.4.0.
+
+```tsx example=v4/guides/state-shortcuts.tsx
+import { z } from 'zod';
+import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
+
+const factory = createDefinedResourceLayout({
+  resources: ['users', 'teams'],
+  options: {
+    title: z.string(),
+    description: z.string().optional(),
+  },
+});
+
+export const frame = factory.createRenderState({
+  state: 'Frame',
+  props: {
+    include: 'all',
+    custom: {
+      message: z.string().optional(),
+    },
+  },
+  render: ({ title, description, message, children }) => (
+    <main>
+      <h1>{title}</h1>
+      {description ? <p>{description}</p> : null}
+      {message ? <p>{message}</p> : null}
+      {children}
+    </main>
+  ),
+});
+
+const defaultState = frame.createRenderState({
+  state: 'default',
+  render: (_props, { composables: { Ref } }) => <Ref />,
+});
+
+const loadingState = frame.createRenderState({
+  state: 'Loading',
+  render: (_props, { composables: { Ref } }) => (
+    <Ref message='Loading users…' />
+  ),
+});
+
+const { createResourceLayout } = factory.defineResourceLayout({
+  render: {
+    ...defaultState,
+    ...loadingState,
+  },
+});
+
+export const Users = createResourceLayout({
+  resource: 'users',
+  title: 'Users',
+});
+```
+
+`fromState` does the same when you hold the source as a value, and it is the only way to derive from the value `createRenderState.lazy` returns, which has no shortcut.
 
 ```tsx example=v4/derived-states.tsx
 import { z } from 'zod';
@@ -263,12 +323,94 @@ export const Notice = createRenderState.fromState({
 | Option | Effect |
 | --- | --- |
 | no `include` | Inherit every source prop, keeping validation, optionality and where it is supplied. |
+| `include: 'all'` | Select every option, preset prop and source prop with `true`. Props the source takes on the component must then be given when the page is created. See [Include every option](#include-every-option). |
 | `include: {…}` | Inherit a subset. `{}` inherits none. Excluded required props must be given to `Ref`. |
 | `custom` | Add validators. Replacing an inherited key gives the new state its own validator. |
 | `composables` | Add components to the new state. The name `Ref` is reserved. |
 | `lazy: true` | Defer only `composables.Ref` through `React.lazy`. Defaults to `false`. |
 
 Eager, deferred and lazy references all work, including further `fromState` derivation. The source renders with its original composables.
+
+## Include every option
+
+`props.include: 'all'` selects every option and every preset prop for the state, as if you wrote `true` for each. It keeps each schema's optionality. In the `frame` state of the example above, `title` must be given when the page is created and `description` may be left out. It does not make props optional. Added in 4.4.0.
+
+It works with the factory's `createRenderState`, `createRenderState.defer`, builders from `createRenderState.forStates`, `fromState` and the derivation shortcut. A layout's, factory's or shell's `props.include` does not accept it.
+
+The state's own `include` replaces an `'optional'` include from the factory or the layout for that state, so `'all'` makes a prop that the factory marked optional required. Use an explicit include map when the state needs fewer props or an optional one.
+
+On a derived state, `'all'` also selects the source's custom props. That differs from leaving out `include`. Leaving it out keeps the source's rules, so a prop the source takes on the component stays on the component. `'all'` sets `true` for each one, so those props move to page creation. `include: {}` still inherits nothing.
+
+With an `options` object schema, `'all'` needs to list its fields. See the limits in [Reuse the schemas of a factory or state](./props-and-validation.md#reuse-the-schemas-of-a-factory-or-state).
+
+## Reuse a state under another name
+
+Call `.as({ state })` to render a state under another name. Without `render`, the alias uses the same render function, composables and props, and renders with its own state name in context. Added in 4.4.0.
+
+```tsx example=v4/guides/state-aliases.tsx
+import { z } from 'zod';
+import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
+
+const factory = createDefinedResourceLayout({
+  resources: ['users'],
+  options: {
+    title: z.string(),
+  },
+});
+
+const defaultState = factory.createRenderState({
+  props: {
+    include: {
+      title: true,
+    },
+  },
+  render: ({ title }, { state }) => (
+    <main>
+      <h1>{title}</h1>
+      <p>{state}</p>
+    </main>
+  ),
+});
+
+// Same render function and composables, under another state name.
+const detailState = defaultState.as({
+  state: 'Detail',
+  displayName: 'DetailRender',
+});
+
+// Wraps the source, which renders as `composables.Ref`.
+const summaryState = defaultState.as({
+  state: 'Summary',
+  render: (props, { composables: { Ref } }) => (
+    <section>
+      <Ref {...props} />
+    </section>
+  ),
+});
+
+const { createResourceLayout } = factory.defineResourceLayout({
+  render: {
+    ...defaultState,
+    ...detailState,
+    ...summaryState,
+  },
+});
+
+export const Users = createResourceLayout({
+  resource: 'users',
+  title: 'Users',
+});
+
+export const detailName: 'DetailRender' = Users.Detail.displayName;
+```
+
+`displayName` names the alias's state component in React DevTools, and the page's TypeScript type keeps it as a literal. Without it the name is `<page name>.<state>`. An alias of an alias does not keep the first alias's `displayName`. The source's render function is not renamed or changed.
+
+With `render`, the alias renders the source as `composables.Ref`, with its props inherited, like `fromState`.
+
+Without `render`, an alias keeps the source's eager, deferred or lazy loading, and an alias of a lazy-derived state does not load its source until the alias renders. With `render`, the alias is an eager state and only its `Ref` is deferred, as with `fromState`. Aliases have `as`, `createRenderState`, `options` and `props` too.
+
+Use `.as()` to change the state name, the display name or the rendering. To change the included props, add validators or add composables, derive with `createRenderState` or `fromState` instead. Only `.as()` accepts `displayName`.
 
 ## Share chrome across states
 
@@ -340,10 +482,11 @@ Lazy defaults created with `defineLazyDefaults.createRenderState` also receive t
 ## Defer or lazy-load a state
 
 - `createRenderState.defer(...)` renders a state inside a Suspense boundary through `React.lazy`. It does not create a separate JavaScript chunk.
-- `createRenderState.lazy(() => import('./audit-state'))` makes a real code-split state. The module must have exactly one named export created by `createRenderState`. See [Load pages and states lazily](./lazy-loading.md).
+- `createRenderState.lazy(() => import('./audit-state'))` makes a real code-split state. The module must have exactly one named export created by `createRenderState`. See [Load pages and states lazily](./lazy-loading.md). The value it returns has no `as`, `createRenderState`, `options` or `props`. Derive a state from it with `createRenderState.fromState`.
 
 ## Next steps
 
 - [Use composables and presets](./composables-and-presets.md)
+- [Add props and validate them](./props-and-validation.md#reuse-the-schemas-of-a-factory-or-state) reads a state's schemas
 - [Load pages and states lazily](./lazy-loading.md) covers lazy `Loading` and `Error` defaults
 - [Inspect layouts during development](./develop-and-debug.md) previews a state on a mounted page

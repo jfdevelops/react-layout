@@ -86,6 +86,8 @@ Preset composables and built-in validators record their structure, so you can re
 
 `infer` exists only in types and is `undefined` at runtime. Paths stop at external schemas such as a Zod object, because Standard Schema describes validation but not child definitions.
 
+A shared factory and a state made with `createRenderState` return their schemas through `options` and `props`, with their types. `factory.options.raw().title` is the schema you declared, so your schema library's inference, such as `z.infer<typeof titleSchema>`, gives the value type. See [Reuse the schemas of a factory or state](../guides/props-and-validation.md#reuse-the-schemas-of-a-factory-or-state).
+
 `getSchemaAtPath(schema, path)` does the same for a built-in validator you hold directly, and throws an `InvalidSchemaPathError` for a path it cannot follow. See [Use composables and presets](../guides/composables-and-presets.md#take-a-type-from-a-definition).
 
 ## Type utilities

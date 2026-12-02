@@ -39,16 +39,10 @@ const loadingState = frame.createRenderState({
   ),
 });
 
-const detailState = defaultState.as({
-  state: 'Detail',
-  displayName: 'DetailRender',
-});
-
 const { createResourceLayout } = factory.defineResourceLayout({
   render: {
     ...defaultState,
     ...loadingState,
-    ...detailState,
   },
 });
 
@@ -56,7 +50,3 @@ export const Users = createResourceLayout({
   resource: 'users',
   title: 'Users',
 });
-
-export const optionSchemas = factory.options.pick('title', 'description').raw();
-export const messageSchema = frame.props.raw().message;
-export type Message = z.infer<typeof messageSchema>;

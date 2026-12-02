@@ -10,7 +10,7 @@ A render state is a named variant of a page. This page explains what a state is 
 
 A page always has a `default` state, which is the page itself. Every other state becomes a component attached to the page, so a layout with `Loading` and `NotFound` states gives you `<UsersPage />`, `<UsersPage.Loading />` and `<UsersPage.NotFound />`. With `namespace: true` the page is an object instead, and the default component is `UsersPage.Root`.
 
-`Loading`, `Error` and `NotFound` are suggested names, and any other name works. These names are reserved because they would collide with members of a component: `asComposable`, `displayName`, `makeComposable`, `name`, `props` and `resource`, plus the members every function has, such as `call` and `length`. `Root` is also reserved when `namespace` is on. Using one throws a `LayoutConfigurationError`.
+`Loading`, `Error` and `NotFound` are suggested names, and any other name works. These names are reserved because they would collide with members of a component: `asComposable`, `displayName`, `makeComposable`, `name`, `props` and `resource`, plus the members every function has, such as `call` and `length`. `Root` is also reserved when `namespace` is on. Using one throws a `LayoutConfigurationError`. A state made with `createRenderState` also cannot be named `as`, `options` or `createRenderState`, which it uses for its own helpers. That is checked when the state is created.
 
 Each state has its own prop contract, merged over the layout's. A state keeps its props separate from the default component's, so `<UsersPage.Loading />` needs only what the `Loading` state declares.
 
@@ -81,13 +81,16 @@ export function UsersRoute({ isLoading }: { isLoading: boolean }) {
 
 You can write states inline in `layout.render`, or write each with `createRenderState` from a shared factory and spread it into the map. A created state is a fragment, `{ [state]: definition }`, so a state can live in its own file and import only the factory.
 
+A created state also carries `as`, `createRenderState`, `options` and `props`. They are not enumerable, so spreading a state adds only its entry. `options` and `props` return its schemas. See [Reuse the schemas of a factory or state](../guides/props-and-validation.md#reuse-the-schemas-of-a-factory-or-state).
+
 A created state can also be used as a composable inside another state. It renders with the state that called it, so `context.state` names the caller. A state that is mounted directly, such as `<UsersPage.Loading />`, starts its own context and does not inherit the caller's.
 
 ## Deferred, lazy and derived states
 
 - A deferred state, from `createRenderState.defer`, suspends while it renders.
 - A lazy state, from `createRenderState.lazy`, loads its code the first time it renders.
-- A derived state, from `createRenderState.fromState`, reuses another state's prop contract and renders it as `composables.Ref`.
+- A [derived state](../guides/render-states.md#derive-a-state), from `createRenderState.fromState` or by calling `createRenderState` on a created state, reuses another state's prop contract and renders it as `composables.Ref`.
+- An [alias](../guides/render-states.md#reuse-a-state-under-another-name), from `.as({ state })`, renders an existing state under another name, with an optional `displayName`.
 
 See [Add render states](../guides/render-states.md) and [Load pages and states lazily](../guides/lazy-loading.md).
 

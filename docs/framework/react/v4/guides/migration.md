@@ -1,6 +1,6 @@
 ---
 title: Migrating from v3 to v4
-description: The two breaking renderer changes in 4.0.0 with before and after code, and the additions in 4.0.0, 4.1.0 and 4.2.0.
+description: The two breaking renderer changes in 4.0.0 with before and after code, and the additions from 4.0.0 to 4.4.0.
 order: 160
 ---
 
@@ -10,26 +10,26 @@ In this guide you will:
 
 - move renderer factory calls to the options object
 - read `path.value` in `displayName` callbacks
-- adopt the additions from 4.0.0, 4.1.0 and 4.2.0
+- adopt the additions from 4.0.0 to 4.4.0
 
 Coming from v2 or earlier? Apply the [v3 migration guide](../../v3/migration.md) first. It covers the removal of `createProp` and the legacy validator builders.
 
 ## Upgrade the package
 
 ```npm
-npm i @jfdevelops/react-layout@4.2.0
+npm i @jfdevelops/react-layout@4.4.1
 ```
 
 ```pnpm
-pnpm add @jfdevelops/react-layout@4.2.0
+pnpm add @jfdevelops/react-layout@4.4.1
 ```
 
 ```yarn
-yarn add @jfdevelops/react-layout@4.2.0
+yarn add @jfdevelops/react-layout@4.4.1
 ```
 
 ```bun
-bun add @jfdevelops/react-layout@4.2.0
+bun add @jfdevelops/react-layout@4.4.1
 ```
 
 Check the peer requirements of any companion package you install next to core. See [Companion packages](../installation.md#companion-packages).
@@ -158,6 +158,18 @@ None of these require changes. They are additive.
 
 - `createResourceSchema` in each schema adapter builds a native schema of resource keys. It needs the adapter packages at 1.1.0. See [Adapters](../plugins/adapters.md#createresourceschema).
 - Scoped builders from `forResources` expose `resources`, an accessor limited to their resources. See [Create resource pages](./resource-layouts.md#limit-a-builder-to-some-resources).
+
+### Added in 4.3.0
+
+- `resources.parse(value)` returns a valid resource key or throws an `InvalidResourceError`. Selections from `pick` and `omit` have `parse` too. See [Create resource pages](./resource-layouts.md#validate-a-resource-from-a-url).
+
+### Added in 4.4.0
+
+- A created state's `createRenderState` derives a new state from it. See [Add render states](./render-states.md#derive-a-state).
+- `.as()` reuses a state under another name, with an optional `displayName`. See [Add render states](./render-states.md#reuse-a-state-under-another-name).
+- `props.include: 'all'` selects every option and preset prop in a render state. See [Add render states](./render-states.md#include-every-option).
+- `options` and `props` on shared factories and created states return their schemas. See [Add props and validate them](./props-and-validation.md#reuse-the-schemas-of-a-factory-or-state).
+- `defineResourceLayout.withShell` adds a persistent shell on a shared factory or a hosted surface. See [Keep a shell mounted across pages](./shell.md#add-a-shell-to-a-shared-factory).
 
 ## What did not change
 

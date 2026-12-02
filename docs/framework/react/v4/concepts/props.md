@@ -134,6 +134,8 @@ Each included prop has a behavior: whether it is required, and whether the value
 | `{ required: true, suppliedVia: 'component' }` | Yes | On the component at every use. |
 | `{ required: false, suppliedVia: 'component' }` | No | On the component, with an optional default at creation. |
 
+States made with `createRenderState` also accept `include: 'all'`, which means `true` for every option and preset prop. See [Add render states](../guides/render-states.md#include-every-option).
+
 A value on the component wins over the creation-time value when both are allowed. With an options map or an options function, an optional include that nobody supplies is not validated, so a schema default does not run for it and the render callback receives `undefined`. With one object schema, the whole object is validated, so field defaults do run. The keys `visibility` and `passthrough` from older releases were removed and now throw.
 
 ```tsx example=v4/concepts/include-behaviors.tsx

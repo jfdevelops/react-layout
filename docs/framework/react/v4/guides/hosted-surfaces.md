@@ -38,7 +38,7 @@ export const UserCreatePane = paneLayout.createResourceLayout.forResource({
 })();
 ```
 
-A surface takes the same slots as any factory: `options`, `composables`, `props`, `name` and `namespace`. A pane mode is a resource of the pane surface. Overlay behavior comes from declaring `host` and leaving out a persistent shell.
+A surface takes the same slots as any factory: `options`, `composables`, `props`, `name` and `namespace`. A pane mode is a resource of the pane surface. Overlay behavior comes from declaring `host`, and an overlay leaves out a shell. A surface that needs a persistent shell can add one with its `defineResourceLayout.withShell`, as on any factory, and hosted pages created from it still need `hostedBy`. See [Keep a shell mounted across pages](./shell.md#add-a-shell-to-a-shared-factory).
 
 ## Create hosted pages
 

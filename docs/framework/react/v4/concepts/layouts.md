@@ -105,10 +105,11 @@ Use one definition while the layout is small. Move to a factory when you need an
 | Lazy pages and states | `defineResourceLayout.lazy` and `defineLazyDefaults` exist on the factory. |
 | Several definitions that share options and composables | The factory's options, composables and props apply to every definition it creates. |
 | Helpers that share your schemas | `createReusable` comes from the factory. |
+| Schemas to reuse elsewhere | The factory's `options` and `props` return the schemas you declared, with their types. |
 | Hosted surfaces | `defineResourceSurface` comes from the factory. |
 | One inspector for everything | The factory is the devtools `source` and collects every definition made through it. |
 
-The factory's `defineResourceLayout` takes the layout block flat, as `{ props, composables, render, name, namespace }`, where the unbound function takes `{ resources, options, layout }`. A factory's `name` and `namespace` are defaults that a definition can override. `defineResourceLayout.withLayout` exists on the unbound function only. See [Keep a shell mounted across pages](../guides/shell.md).
+The factory's `defineResourceLayout` takes the layout block flat, as `{ props, composables, render, name, namespace }`, where the unbound function takes `{ resources, options, layout }`. A factory's `name` and `namespace` are defaults that a definition can override. For a shell that stays mounted, the unbound function has `defineResourceLayout.withLayout` and the factory's function has `defineResourceLayout.withShell`. See [Keep a shell mounted across pages](../guides/shell.md).
 
 ## When things are checked
 
@@ -117,6 +118,8 @@ The factory's `defineResourceLayout` takes the layout block flat, as `{ props, c
 | Declaration | `defineResourceLayout` normalizes the resources and rejects reserved sub-resource names and an empty `resources` list. |
 | Creation | `createResourceLayout` resolves the page name and its composables, builds one component per state, and rejects reserved state names. Values for preset composable props are validated now. |
 | Render | The page validates its custom props and included values against their schemas and passes the outputs to your render callback. |
+
+Some checks run earlier, when you create a state with the factory's `createRenderState`. A reserved helper name such as `as` or `options` throws then, and so does `include: 'all'` with an object schema whose fields cannot be listed. See [Reuse the schemas of a factory or state](../guides/props-and-validation.md#reuse-the-schemas-of-a-factory-or-state).
 
 A value you give `createResourceLayout` for an ordinary option is stored, not checked, until the page renders. A wrong value does not throw at creation. It throws a `PropError` when the page renders. Only the props that preset composables declare are validated at creation. See [Options and props](./props.md#when-validation-runs).
 
