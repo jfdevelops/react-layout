@@ -12,10 +12,11 @@ docs/
   framework/
     react/
       v4/ v3/ v2/ v1/ v0/      one directory per documented major
-        <page>.md
-        standard-schema.md     schema integration for this major
+        <page>.md              overview, installation, quick start, tutorial
+        concepts/*.md          explanations of the model, current major only
+        standard-schema.md     schema integration, earlier majors only
         errors/*.md            one page per error available in this major
-        guides/*.md
+        guides/*.md            task guides, troubleshooting, migration
         plugins/*.md           companion packages, current major only
         reference/             authored in earlier majors; generated in the current one
         assets/*               images, optional
@@ -60,10 +61,10 @@ Installation commands in earlier majors pin library and companion packages to ex
           "major": 4,
           "status": "current",
           "path": "framework/react/v4",
-          "package": { "name": "@jfdevelops/react-layout", "endpointVersion": "4.1.0" },
+          "package": { "name": "@jfdevelops/react-layout", "endpointVersion": "4.2.0" },
           "navigation": [
             { "page": "overview", "title": "Overview" },
-            { "title": "Guides", "path": "guides", "pages": [{ "page": "guides/resource-layouts", "title": "Resources and layouts" }] },
+            { "title": "Guides", "path": "guides", "pages": [{ "page": "guides/resource-layouts", "title": "Create resource pages" }] },
             { "title": "Reference", "path": "reference", "generated": true }
           ]
         }

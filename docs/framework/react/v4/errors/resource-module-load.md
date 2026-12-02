@@ -1,25 +1,28 @@
 ---
 title: ResourceModuleLoadError
-description: When ResourceModuleLoadError occurs and how to resolve it.
-order: 110
+description: The module of a lazy page or state could not be imported.
+order: 180
 ---
 
-A lazy resource layout, render state, or scoped component loader rejects. The original failure is retained as cause.
+`ResourceModuleLoadError` describes a failed dynamic import for a lazy page, state or scoped content.
 
 ## Identify the error
 
-The error code is `resourceModuleLoad`. This class extends native `Error`, independently of `ReactLayoutError`.
+- Code: `resourceModuleLoad`. It extends `Error` and is not a `ReactLayoutError`.
+- Properties: `resource` and `cause`, the error the import threw.
+- Message: `Unable to load resource module "settings"`, followed by the cause's name and message when it has them.
 
-## Resolve the error
+## When it is thrown
 
-Inspect cause for the import, network, or module evaluation failure. Correct the module or retry through the configured lazy error fallback.
+- The function you passed to `lazy` rejects, for example because of a network failure or a missing chunk.
 
-## Release scope
+## Fix it
 
-This page describes `@jfdevelops/react-layout@4.1.0`. The behavior is based on the error definitions and their call sites in [the tagged source](https://github.com/jfdevelops/react-layout/blob/%40jfdevelops%2Freact-layout%404.1.0/packages/core/src/errors/resource-state-error.ts).
+1. Read `cause` for the underlying failure.
+2. Offer the `retry` that the `Error` state receives. A retry clears the cached module so the next attempt imports again.
 
 ## Next steps
 
+- [Load pages and states lazily](../guides/lazy-loading.md#handle-lazy-errors)
+- [LazyResourceModuleShapeError](./lazy-resource-module-shape.md)
 - [Troubleshooting](../guides/troubleshooting.md)
-- [Standard Schema](../standard-schema.md)
-- [API reference](../reference/index.md)

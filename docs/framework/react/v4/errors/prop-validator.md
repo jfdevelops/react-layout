@@ -1,25 +1,28 @@
 ---
 title: PropValidatorError
-description: When PropValidatorError occurs and how to resolve it.
-order: 180
+description: A custom prop validator rejected a value with its own message.
+order: 120
 ---
 
-A custom prop validator calls and throws its error helper to reject a value.
+`PropValidatorError` is what a validator made with `createPropValidator`, or an inline composable validator, throws to reject a value.
 
 ## Identify the error
 
-The error code is `invalidPropValue`. This error belongs to the validator package and is not part of the `ReactLayoutError` hierarchy.
+- Code: `invalidPropValue`. It comes from the validator package and is not a `ReactLayoutError`.
+- The context is the message string, and the error message is that string.
+- The validator turns it into an issue, and the `PropError` that reports the value keeps it as its `cause`.
 
-## Resolve the error
+## When it is thrown
 
-Use the validator message to correct the input. The validator catches this error and turns it into an issue; validation exposes it as the cause of a PropError.
+- You throw `error('message')` inside a validator, using the `error` helper it receives.
 
-## Release scope
+## Fix it
 
-This page describes `@jfdevelops/react-layout@4.1.0`. The behavior is based on the error definitions and their call sites in [the tagged source](https://github.com/jfdevelops/react-layout/blob/%40jfdevelops%2Freact-layout%404.1.0/packages/validators/src/prop-validator-error.ts).
+1. Read the message to see what the validator expected, then correct the value.
+2. When you write the validator, make the message say what is accepted.
 
 ## Next steps
 
+- [Add props and validate them](../guides/props-and-validation.md#validate-without-a-schema-library)
+- [PropError](./prop.md)
 - [Troubleshooting](../guides/troubleshooting.md)
-- [Standard Schema](../standard-schema.md)
-- [API reference](../reference/index.md)

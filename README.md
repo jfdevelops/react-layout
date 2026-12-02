@@ -8,14 +8,6 @@ A React library for building resource-based page layouts. Define a shared layout
 - **Reuse layout structure** — composable slots (e.g. `Layout`, `Title`, `Content`) keep markup consistent across pages.
 - **Type-safe props** — validate and infer layout props with Standard Schema libraries and native React adapters.
 
-## Documentation
-
-Read the [current React docs](./docs/framework/react/v4/overview.md): start with
-[installation](./docs/framework/react/v4/installation.md) and the
-[quick start](./docs/framework/react/v4/quick-start.md), then see the
-[shared factory guide](./docs/framework/react/v4/guides/shared-factory.md).
-The [docs contributor guide](./docs/README.md) explains API reference generation.
-
 ## Install
 
 ```npm
@@ -80,12 +72,11 @@ const UsersPage = createResourceLayout({
 });
 ```
 
-Created pages provide their resource to descendants through the definition's `useResource`
-hook. See [`examples/basic-example`](./examples/basic-example) for a full working app.
+Created pages provide their resource to descendants through the definition's `useResource` hook. See [`examples/basic-example`](./examples/basic-example) for a full working app.
 
 ## Documentation
 
-The docs are versioned by major. Start with the version you use.
+The docs are versioned by major. Start with the version you use, or read the [current React docs](./docs/framework/react/v4/overview.md): begin with [installation](./docs/framework/react/v4/installation.md) and the [quick start](./docs/framework/react/v4/quick-start.md), then build a small multi-file app in [Build an admin area](./docs/framework/react/v4/tutorial.md). The [docs contributor guide](./docs/README.md) explains API reference generation.
 
 | Version | Docs |
 | --- | --- |
@@ -95,22 +86,20 @@ The docs are versioned by major. Start with the version you use.
 | v1 | [Overview](./docs/framework/react/v1/index.md) |
 | v0 (legacy, unstable) | [Overview](./docs/framework/react/v0/index.md) |
 
-Popular v4 guides:
+Popular v4 pages:
 
-- [Resources and layouts](./docs/framework/react/v4/guides/resource-layouts.md): resources, naming, namespaces, shells
-- [Props and validation](./docs/framework/react/v4/guides/props-and-validation.md): Standard Schema and React values
-- [Render states](./docs/framework/react/v4/guides/render-states.md): Loading, Error, shared and derived states
-- [Composables and presets](./docs/framework/react/v4/guides/composables-and-presets.md)
-- [Route components and renderers](./docs/framework/react/v4/guides/route-components.md)
-- [Reusable helpers](./docs/framework/react/v4/guides/reusable-helpers.md)
-- [Lazy loading](./docs/framework/react/v4/guides/lazy-loading.md)
-- [Hosted surfaces](./docs/framework/react/v4/guides/hosted-surfaces.md)
-- [Develop and debug](./docs/framework/react/v4/guides/develop-and-debug.md)
+- [Build an admin area](./docs/framework/react/v4/tutorial.md): a tutorial across several files
+- [Resources, layouts and pages](./docs/framework/react/v4/concepts/layouts.md): the model behind the library
+- [Create resource pages](./docs/framework/react/v4/guides/resource-layouts.md): pages, builders and namespaces
+- [Add props and validate them](./docs/framework/react/v4/guides/props-and-validation.md): Standard Schema and React values
+- [Add render states](./docs/framework/react/v4/guides/render-states.md): Loading, Error, shared and derived states
+- [Use composables and presets](./docs/framework/react/v4/guides/composables-and-presets.md)
+- [Connect resources to routes](./docs/framework/react/v4/guides/route-components.md)
+- [Load pages and states lazily](./docs/framework/react/v4/guides/lazy-loading.md)
+- [Inspect layouts during development](./docs/framework/react/v4/guides/develop-and-debug.md)
 - [Migrating from v3](./docs/framework/react/v4/guides/migration.md)
 
-Optional packages for schema adapters, preset composables and devtools are covered inside
-these guides. Their versions are in the
-[compatibility table](./docs/framework/react/v4/installation.md#companion-packages).
+Optional packages for schema adapters, preset composables and devtools are listed in the [companion packages table](./docs/framework/react/v4/installation.md#companion-packages).
 
 ## Workspace
 
@@ -121,10 +110,8 @@ these guides. Their versions are in the
 | `examples/basic-example` | Demo app showing resource layouts in action                      |
 | `docs`                   | Docs by framework and major version, plus maintainer notes       |
 
-Contributing: `pnpm install`, then `pnpm build` and `pnpm test`. Tooling, lint and format
-notes are in [docs/maintainers/development.md](./docs/maintainers/development.md).
+Contributing: `pnpm install`, then `pnpm build` and `pnpm test`. Tooling, lint and format notes are in [docs/maintainers/development.md](./docs/maintainers/development.md).
 
 ## Agent skill
 
-The package ships a `build-react-layouts` skill for coding agents. Installation steps are in
-[Shared factory](./docs/framework/react/v4/guides/shared-factory.md#agent-skill).
+The package ships a `build-react-layouts` skill for coding agents. See [Installation](./docs/framework/react/v4/installation.md#agent-skill) for where to find it.

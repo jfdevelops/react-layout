@@ -1,36 +1,30 @@
 ---
 title: TypeError
-description: When TypeError occurs and how to resolve it.
-order: 160
+description: A schema or an argument breaks a contract that is checked with a native TypeError.
+order: 140
 ---
 
-A runtime argument or schema violates a contract that is checked with a native TypeError.
+Some contracts are checked with a native `TypeError` instead of a library error class.
 
 ## Identify the error
 
-This is a native JavaScript error.
+- This is a native JavaScript error. It is not a `ReactLayoutError`.
 
-## Checked contracts
+## When it is thrown
 
-- An options object schema must produce a non-null object, not an array.
-- Standard Schema validation must complete synchronously; promise results are rejected.
-- Custom path parameter names must not conflict with reserved or included names.
-- Renderer factory options, props and params must be objects.
-- The renderer factory `component` value must be a string component key or `"*"`, and requires included component keys.
-- A renderer factory component key belongs in `component`, not `params.componentKey`.
+- A schema returns a promise from validation: `React Layout schemas must validate synchronously.` A union that contains an async member does the same.
+- An object schema used as `options` produces something other than an object: `React Layout options schemas must produce an object.`
+- A renderer factory is called with options, props or params that are not objects, with a `component` that is not a component key or `'*'`, or with `componentKey` inside `params`.
+- A custom renderer parameter has a name that conflicts with an included parameter or a reserved name.
+- `makeComposable` is called on a page whose layout has no composable named `Layout`: `Cannot convert undefined or null to object`.
 
-A synchronous union also rejects an asynchronous member schema with a `TypeError`.
+## Fix it
 
-## Resolve the error
-
-Correct the input identified by the message. These errors are not ReactLayoutError instances.
-
-## Release scope
-
-This page describes `@jfdevelops/react-layout@4.1.0`. The behavior is based on the error definitions and their call sites in [the tagged source](https://github.com/jfdevelops/react-layout/tree/%40jfdevelops%2Freact-layout%404.1.0/packages/core/src).
+1. Read the message and correct the argument it names.
+2. For schemas, validate any async data before it reaches the page.
 
 ## Next steps
 
+- [Share one renderer across routes](../guides/renderers.md)
+- [Migrating from v3 to v4](../guides/migration.md)
 - [Troubleshooting](../guides/troubleshooting.md)
-- [Standard Schema](../standard-schema.md)
-- [API reference](../reference/index.md)

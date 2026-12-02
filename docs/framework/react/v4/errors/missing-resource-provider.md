@@ -1,25 +1,28 @@
 ---
 title: MissingResourceProviderError
-description: When MissingResourceProviderError occurs and how to resolve it.
-order: 70
+description: useResource was called outside a page or ResourceProvider.
+order: 100
 ---
 
-useResource runs outside the ResourceProvider associated with its layout definition.
+`MissingResourceProviderError` is thrown when `useResource` runs in a component that has no resource above it.
 
 ## Identify the error
 
-The error code is `missingResourceProvider`. This class belongs to the `ReactLayoutError` hierarchy.
+- Code: `missingResourceProvider`. Scope: `resourceContext`.
+- It extends `ReactLayoutError`, so it also has `scope`, `context`, `renderMessage()` and `toJSON()`. See [Troubleshooting](../guides/troubleshooting.md#how-errors-are-reported).
+- It has no context fields.
+- Message: `[resourceContext]: useResource must be called within its ResourceProvider.`
 
-## Resolve the error
+## When it is thrown
 
-Render the consumer under a created layout or that definition’s ResourceProvider.
+- A component that calls `useResource` renders outside every page created by that definition and outside its `ResourceProvider`.
 
-## Release scope
+## Fix it
 
-This page describes `@jfdevelops/react-layout@4.1.0`. The behavior is based on the error definitions and their call sites in [the tagged source](https://github.com/jfdevelops/react-layout/blob/%40jfdevelops%2Freact-layout%404.1.0/packages/core/src/errors/missing-resource-provider.ts).
+1. Render the component inside a page from the same definition.
+2. Wrap it in the definition's `ResourceProvider` and give it a `resource`.
 
 ## Next steps
 
+- [Create resource pages](../guides/resource-layouts.md#read-the-current-resource)
 - [Troubleshooting](../guides/troubleshooting.md)
-- [Standard Schema](../standard-schema.md)
-- [API reference](../reference/index.md)
