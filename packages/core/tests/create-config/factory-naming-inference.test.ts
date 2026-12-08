@@ -107,6 +107,8 @@ it.each(['typescript-5-9', 'typescript-6'])(
       rootNames: [
         `${root}/tests/create-config/fixtures/named-factory/usage.tsx`,
         `${root}/tests/create-config/fixtures/named-factory/display-name.tsx`,
+        `${root}/tests/create-config/fixtures/named-factory/shared-context.tsx`,
+        `${root}/tests/create-config/fixtures/named-factory/layout-builder.tsx`,
         `${root}/vitest.setup.ts`,
       ],
       options: {

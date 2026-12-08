@@ -78,6 +78,8 @@ export type {
   ResourceSelection,
   ShellLayoutDefinition,
   ShellRenderContext,
+  LayoutContextDefinition,
+  LayoutContextRenderContext,
   TargetPathBuilder,
   LazyResourceErrorComponent,
   LazyResourceLayoutOptions,
@@ -308,3 +310,9 @@ export type {
   ResourceRendererContext,
 } from './create-config/renderer-types';
 export type { PathParamsOptions } from './create-config/for-paths/params';
+
+export type {
+  DefineResourceLayoutConfigFn,
+  ResourceLayoutBuilder,
+  ResourceLayoutBuilderWithLayout,
+} from './create-config/layout-builder';

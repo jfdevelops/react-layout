@@ -74,6 +74,8 @@ export type {
   ResourceSelection,
   ShellLayoutDefinition,
   ShellRenderContext,
+  LayoutContextDefinition,
+  LayoutContextRenderContext,
   TypedBuiltInRenderStates,
   TypedInlineRenderState,
 } from './define-layout';
@@ -240,3 +242,9 @@ export type {
   SchemaAccessor,
   EffectivePropDefinitions,
 } from './schema-accessor';
+
+export type {
+  DefineResourceLayoutConfigFn,
+  ResourceLayoutBuilder,
+  ResourceLayoutBuilderWithLayout,
+} from './layout-builder';
