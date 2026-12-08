@@ -46,6 +46,13 @@ import {
 
 const rawSchemaInputs = Symbol('rawSchemaInputs');
 
+/** Reads original inputs retained by scoped components before schema transforms. */
+export function getRawSchemaInputs(props: Record<string, unknown>) {
+  return (
+    (props as Record<symbol, Record<string, unknown>>)[rawSchemaInputs] ?? props
+  );
+}
+
 type CreateForResourcesOptions<
   Resources extends ReadonlyArray<ResourceDefinition>,
 > = {
@@ -551,6 +558,9 @@ export function createForResources<
                 ...ownProps,
                 resource,
               };
+              Object.defineProperty(callProps, rawSchemaInputs, {
+                value: getRawSchemaInputs(componentProps),
+              });
 
               return resolveScopedRenderResult(
                 entry.render(callProps, {

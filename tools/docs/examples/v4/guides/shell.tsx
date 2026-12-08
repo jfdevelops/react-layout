@@ -43,10 +43,10 @@ export function App() {
 }
 
 // Pass `resource` for content that is not a library page.
-export function NotFoundRoute() {
+export function CustomContent() {
   return (
     <Shell resource='users'>
-      <p>That user does not exist.</p>
+      <p>Custom content for users.</p>
     </Shell>
   );
 }

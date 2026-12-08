@@ -10,8 +10,10 @@ import { spawnSync } from 'node:child_process';
 // Schema accessors, include-all inference, chained derivation, and their consumer
 // regression tests, including state aliases and display-name inference, measure
 // roughly 5.9 million instantiations after avoiding redundant
-// shared-contract expansion and metadata traversal. Retain roughly 2% headroom.
-const instantiationBudget = 6_000_000;
+// shared-contract expansion and metadata traversal. Staged definition builders,
+// plain/shell context contracts, and their runtime/consumer fixtures measure
+// roughly 6.15 million instantiations. Retain roughly 2% headroom.
+const instantiationBudget = 6_250_000;
 
 const result = spawnSync('tsc --noEmit --extendedDiagnostics', {
   encoding: 'utf8',

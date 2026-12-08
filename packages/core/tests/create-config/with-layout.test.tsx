@@ -8,9 +8,141 @@ import {
 } from '../../src';
 import { z } from 'zod';
 import { reactNode } from '@jfdevelops/react-layout-adapter-zod';
+import { LayoutComposablePresetProvider } from '@jfdevelops/react-layout-composables';
 
 afterEach(() => {
   cleanup();
+});
+
+describe('shell prop resolution compatibility', () => {
+  it.each([
+    true,
+    {
+      required: true,
+      suppliedVia: 'config',
+    },
+    {
+      required: false,
+      suppliedVia: 'config',
+    },
+  ] as const)(
+    'does not evaluate missing config-only field defaults for %j',
+    (include) => {
+      const getDefault = vi.fn(() => 'Default');
+      const { Shell } = defineResourceLayout.withLayout({
+        resources: ['users'],
+        options: {
+          title: z.string().default(getDefault),
+        },
+        shell: {
+          props: {
+            include: {
+              title: include,
+            },
+          },
+          render: ({ title }: { title?: string; children?: ReactNode }) => (
+            <span>{title ?? 'missing'}</span>
+          ),
+        },
+      });
+
+      render(<Shell />);
+      expect(screen.getByText('missing')).toBeInTheDocument();
+      expect(getDefault).not.toHaveBeenCalled();
+    },
+  );
+
+  it('still evaluates defaults for component-sourced fields', () => {
+    const { Shell } = defineResourceLayout.withLayout({
+      resources: ['users'],
+      options: {
+        title: z.string().default('Default'),
+      },
+      shell: {
+        props: {
+          include: {
+            title: {
+              required: true,
+              suppliedVia: 'component',
+            },
+          },
+        },
+        render: ({ title }) => <span>{title}</span>,
+      },
+    });
+
+    render(<Shell title={undefined as unknown as string} />);
+    expect(screen.getByText('Default')).toBeInTheDocument();
+  });
+
+  it('still evaluates defaults from whole-object option schemas', () => {
+    const { Shell } = defineResourceLayout.withLayout({
+      resources: ['users'],
+      options: z.object({
+        title: z.string().default('Default'),
+      }),
+      shell: {
+        props: {
+          include: {
+            title: true,
+          },
+        },
+        render: ({ title }) => <span>{title}</span>,
+      },
+    });
+
+    render(<Shell />);
+    expect(screen.getByText('Default')).toBeInTheDocument();
+  });
+
+  it.each([false, true])(
+    'inherits ancestor presets without shell composables (shared context: %j)',
+    (withContext) => {
+      const { Label } = defineComposableComponent({
+        name: 'Label',
+        props: {
+          text: z.string(),
+        },
+      })(({ text }) => <span>{text}</span>);
+      const shell = {
+        render: (_props: object, { children }: { children?: ReactNode }) => (
+          <>{children}</>
+        ),
+      };
+      const { Shell } = withContext
+        ? defineResourceLayout
+            .config({
+              resources: ['users'],
+            })
+            .withContext({
+              render: function useValue() {
+                return 'shared';
+              },
+            })
+            .withLayout({
+              shell,
+            })
+        : defineResourceLayout.withLayout({
+            resources: ['users'],
+            shell,
+          });
+
+      render(
+        <LayoutComposablePresetProvider
+          value={{
+            Label: {
+              text: 'Inherited',
+            },
+          }}
+        >
+          <Shell>
+            <Label {...({} as { text: string })} />
+          </Shell>
+        </LayoutComposablePresetProvider>,
+      );
+      expect(screen.getByText('Inherited')).toBeInTheDocument();
+    },
+  );
 });
 
 /** A shell definition bound to two resources, with a resource-scoped Layout
