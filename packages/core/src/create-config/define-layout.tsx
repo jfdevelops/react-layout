@@ -2828,6 +2828,7 @@ function defineResourceLayoutImpl<
           rootInputs,
           rootValues,
           layoutOptionValues,
+          true,
         );
         const metadata = {
           resource: layoutContext.resource,
@@ -4092,6 +4093,7 @@ function resolveShellRenderProps(
   rootInputs: Record<string, unknown>,
   rootValues: Record<string, unknown> | undefined,
   configValues?: Record<string, unknown>,
+  applyConfigDefaults = false,
 ) {
   const includeProps = definition.props?.include;
   const includePropKeys = Object.keys(includeProps ?? {});
@@ -4289,6 +4291,7 @@ function resolveShellRenderProps(
 
   for (const [key, definition] of Object.entries(includedPropDefinitions)) {
     if (
+      !applyConfigDefaults ||
       includedPropValues[key] !== undefined ||
       !allowsConfigPassthrough(includeProps?.[key]) ||
       allowsComponentPassthrough(includeProps?.[key]) ||
@@ -4454,10 +4457,12 @@ function createResourceLayoutShellComponent(
       context,
     });
 
-    return (
+    return renderContext.composables ? (
       <LayoutComposablePresetProvider value={composablePresetProps}>
         {rendered}
       </LayoutComposablePresetProvider>
+    ) : (
+      rendered
     );
   }
 
@@ -4618,6 +4623,8 @@ function createResourceLayoutShellComponent(
         undefined,
         rootInputs,
         rootValues,
+        undefined,
+        true,
       );
       const Provider = sharedContext.Provider;
       const metadata = {
