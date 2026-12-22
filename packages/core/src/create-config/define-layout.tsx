@@ -63,6 +63,7 @@ import type {
   ResolvedLayoutName,
 } from './layout-name';
 import { mergeLayoutProps } from './merge-layout-props';
+import { warnConflictingOptionDefinitions } from './preset-definitions';
 import { createPreviewComponent } from './preview';
 import {
   getLayoutDebug,
@@ -2116,46 +2117,46 @@ function defineResourceLayoutImpl<
           ...resolvedInProps,
         };
 
-    for (const {
-      props: presetPropDefinitions,
-    } of collectComposablePresetEntries(resolvedComposables)) {
+    const presetEntries = collectComposablePresetEntries(resolvedComposables);
+
+    warnConflictingOptionDefinitions(name, resolvedInProps, presetEntries);
+
+    for (const { props: presetPropDefinitions } of presetEntries) {
       Object.assign(mergedResolvedInProps, presetPropDefinitions);
     }
 
     const composablePresetProps = Object.fromEntries(
-      collectComposablePresetEntries(resolvedComposables).map(
-        ({ key, props: presetPropDefinitions }) => {
-          const presetPropEntries = Object.entries(presetPropDefinitions);
-          const validatedDefinitions = Object.fromEntries(
-            presetPropEntries.filter(([propKey]) => {
-              const includeBehavior = includeLayoutProps?.[propKey];
+      presetEntries.map(({ key, props: presetPropDefinitions }) => {
+        const presetPropEntries = Object.entries(presetPropDefinitions);
+        const validatedDefinitions = Object.fromEntries(
+          presetPropEntries.filter(([propKey]) => {
+            const includeBehavior = includeLayoutProps?.[propKey];
 
-              return (
-                includeBehavior === undefined ||
-                (allowsConfigPassthrough(includeBehavior) &&
-                  (isIncludedPropRequired(includeBehavior) ||
-                    layoutOptionValues[propKey] !== undefined))
-              );
-            }),
-          );
-          const presetPropValues = Object.fromEntries(
-            presetPropEntries.flatMap(([propKey]) =>
-              propKey in layoutOptionValues
-                ? [[propKey, layoutOptionValues[propKey]]]
-                : [],
-            ),
-          );
+            return (
+              includeBehavior === undefined ||
+              (allowsConfigPassthrough(includeBehavior) &&
+                (isIncludedPropRequired(includeBehavior) ||
+                  layoutOptionValues[propKey] !== undefined))
+            );
+          }),
+        );
+        const presetPropValues = Object.fromEntries(
+          presetPropEntries.flatMap(([propKey]) =>
+            propKey in layoutOptionValues
+              ? [[propKey, layoutOptionValues[propKey]]]
+              : [],
+          ),
+        );
 
-          return [
-            key,
-            validateProps(
-              validatedDefinitions as Record<string, PropDefinition>,
-              presetPropValues,
-              validationContext,
-            ),
-          ];
-        },
-      ),
+        return [
+          key,
+          validateProps(
+            validatedDefinitions as Record<string, PropDefinition>,
+            presetPropValues,
+            validationContext,
+          ),
+        ];
+      }),
     );
     const mergedRenderContext = {
       context: undefined,
@@ -4117,9 +4118,11 @@ function resolveShellRenderProps(
         ...resolvedInProps,
       } as Record<string, unknown>);
 
-  for (const { props: presetPropDefinitions } of collectComposablePresetEntries(
-    resolvedComposables,
-  )) {
+  const presetEntries = collectComposablePresetEntries(resolvedComposables);
+
+  warnConflictingOptionDefinitions(name, resolvedInProps, presetEntries);
+
+  for (const { props: presetPropDefinitions } of presetEntries) {
     Object.assign(mergedResolvedInProps, presetPropDefinitions);
   }
 
@@ -4181,104 +4184,102 @@ function resolveShellRenderProps(
   // defaults. Required config includes without a default are omitted from
   // validation — they are not typed on Shell and cannot be supplied.
   const composablePresetProps = Object.fromEntries(
-    collectComposablePresetEntries(resolvedComposables).map(
-      ({ key, props: presetPropDefinitions }) => {
-        const entries = Object.entries(presetPropDefinitions);
-        const validatedDefinitions = Object.fromEntries(
-          entries.filter(([propKey]) => {
-            const behavior = includeProps?.[propKey];
+    presetEntries.map(({ key, props: presetPropDefinitions }) => {
+      const entries = Object.entries(presetPropDefinitions);
+      const validatedDefinitions = Object.fromEntries(
+        entries.filter(([propKey]) => {
+          const behavior = includeProps?.[propKey];
 
-            if (behavior === undefined) {
-              return true;
-            }
-
-            if (allowsComponentPassthrough(behavior)) {
-              return true;
-            }
-
-            if (allowsConfigPassthrough(behavior)) {
-              return includedPropValues[propKey] !== undefined;
-            }
-
-            return false;
-          }),
-        );
-        const values = Object.fromEntries(
-          entries.flatMap(([propKey, definition]) => {
-            if (rootValues && Object.hasOwn(rootValues, propKey)) {
-              if (!isStandardSchema(definition)) {
-                return [[propKey, rootValues[propKey]]];
-              }
-
-              return Object.hasOwn(rootInputs, propKey)
-                ? [[propKey, rootInputs[propKey]]]
-                : [];
-            }
-
-            if (propKey in props) {
-              return [[propKey, props[propKey]]];
-            }
-
-            if (includedPropValues[propKey] !== undefined) {
-              return [[propKey, includedPropValues[propKey]]];
-            }
-
-            return [];
-          }),
-        );
-
-        for (const [propKey, definition] of Object.entries(
-          validatedDefinitions,
-        )) {
-          if (
-            !isStandardSchema(definition) ||
-            !rootValues ||
-            !Object.hasOwn(rootValues, propKey) ||
-            Object.hasOwn(rootInputs, propKey)
-          ) {
-            continue;
+          if (behavior === undefined) {
+            return true;
           }
 
-          try {
-            // Prefer the preset's own default when it accepts an omitted input.
-            const omittedValues: Record<string, unknown> = {};
-            const defaulted = validateProps(
-              {
-                [propKey]: definition,
-              },
-              omittedValues,
-              validationContext,
-            );
-
-            if (
-              defaulted[propKey] === undefined &&
-              rootValues[propKey] !== undefined
-            ) {
-              values[propKey] = rootValues[propKey];
-            } else {
-              values[propKey] = defaulted[propKey];
-              delete validatedDefinitions[propKey];
-            }
-          } catch (error) {
-            if (!(error instanceof PropError)) {
-              throw error;
-            }
-
-            // Required presets may instead consume a defaulted/transformed option.
-            values[propKey] = rootValues[propKey];
+          if (allowsComponentPassthrough(behavior)) {
+            return true;
           }
+
+          if (allowsConfigPassthrough(behavior)) {
+            return includedPropValues[propKey] !== undefined;
+          }
+
+          return false;
+        }),
+      );
+      const values = Object.fromEntries(
+        entries.flatMap(([propKey, definition]) => {
+          if (rootValues && Object.hasOwn(rootValues, propKey)) {
+            if (!isStandardSchema(definition)) {
+              return [[propKey, rootValues[propKey]]];
+            }
+
+            return Object.hasOwn(rootInputs, propKey)
+              ? [[propKey, rootInputs[propKey]]]
+              : [];
+          }
+
+          if (propKey in props) {
+            return [[propKey, props[propKey]]];
+          }
+
+          if (includedPropValues[propKey] !== undefined) {
+            return [[propKey, includedPropValues[propKey]]];
+          }
+
+          return [];
+        }),
+      );
+
+      for (const [propKey, definition] of Object.entries(
+        validatedDefinitions,
+      )) {
+        if (
+          !isStandardSchema(definition) ||
+          !rootValues ||
+          !Object.hasOwn(rootValues, propKey) ||
+          Object.hasOwn(rootInputs, propKey)
+        ) {
+          continue;
         }
 
-        return [
-          key,
-          validateProps(
-            validatedDefinitions as Record<string, PropDefinition>,
-            values,
+        try {
+          // Prefer the preset's own default when it accepts an omitted input.
+          const omittedValues: Record<string, unknown> = {};
+          const defaulted = validateProps(
+            {
+              [propKey]: definition,
+            },
+            omittedValues,
             validationContext,
-          ),
-        ];
-      },
-    ),
+          );
+
+          if (
+            defaulted[propKey] === undefined &&
+            rootValues[propKey] !== undefined
+          ) {
+            values[propKey] = rootValues[propKey];
+          } else {
+            values[propKey] = defaulted[propKey];
+            delete validatedDefinitions[propKey];
+          }
+        } catch (error) {
+          if (!(error instanceof PropError)) {
+            throw error;
+          }
+
+          // Required presets may instead consume a defaulted/transformed option.
+          values[propKey] = rootValues[propKey];
+        }
+      }
+
+      return [
+        key,
+        validateProps(
+          validatedDefinitions as Record<string, PropDefinition>,
+          values,
+          validationContext,
+        ),
+      ];
+    }),
   );
 
   const validatedCustomProps = validateCustomProps(
