@@ -22,11 +22,8 @@ import type {
 import { LayoutConfigurationError } from './errors';
 import { capitalize } from '@jfdevelops/react-layout-internals';
 
-export function validateCustomProps<Props extends object>(
-  definitions: PropDefinitions,
-  props: Props,
-  context?: PropValidationContext,
-) {
+/** Creates a validator for custom props whose definitions are fixed. */
+export function createCustomPropsValidator(definitions: PropDefinitions) {
   const suppliedDefinitions = Object.fromEntries(
     Object.entries(definitions).map(([key, definition]) => [
       isComponentSlot(definition) ? capitalize(key) : key,
@@ -34,7 +31,12 @@ export function validateCustomProps<Props extends object>(
     ]),
   );
 
-  return validateProps(suppliedDefinitions, props, context);
+  return function validateCustomProps<Props extends object>(
+    props: Props,
+    context?: PropValidationContext,
+  ) {
+    return validateProps(suppliedDefinitions, props, context);
+  };
 }
 
 // One definition of the custom props object, shared with defined composables.

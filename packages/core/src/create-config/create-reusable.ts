@@ -462,14 +462,23 @@ export function createReusableBuilder(
       overlap?: ReusableOverlap;
       fn: (props: Record<string, unknown>) => unknown;
     }) {
+      type Reusable = (props: Record<string, unknown>) => unknown;
+
+      let reusableWithoutOptions: Reusable | undefined;
+      // Compiling depends only on which fields the schema output holds.
+      let compiled: { fields: string; reusable: Reusable } | undefined;
+
       return function schemaReusable(props: Record<string, unknown> = {}) {
         const selection = definition.props?.include?.options;
         const usesOptions =
           selection !== undefined || definition.select?.options !== undefined;
         if (!usesOptions) {
-          return createReusableBuilder(resources, {})(definition as never)(
-            props,
-          );
+          reusableWithoutOptions ??= createReusableBuilder(
+            resources,
+            {},
+          )(definition as never) as Reusable;
+
+          return reusableWithoutOptions(props);
         }
         const source = props.options ?? {};
         if (
@@ -501,21 +510,26 @@ export function createReusableBuilder(
           }
         }
         const values = validateOptionSchema(options as OptionSchema, input);
-        const definitions = schemaOptionDefinitions(
-          options as OptionSchema,
-          Object.keys(values),
-        );
-        const reusable = createReusableBuilder(
-          resources,
-          definitions,
-        )(definition as never);
+        const keys = Object.keys(values);
+        const fields = JSON.stringify(keys);
+
+        if (compiled?.fields !== fields) {
+          compiled = {
+            fields,
+            reusable: createReusableBuilder(
+              resources,
+              schemaOptionDefinitions(options as OptionSchema, keys),
+            )(definition as never) as Reusable,
+          };
+        }
+
         const callerValues = Object.fromEntries(
           Object.entries(values).filter(
             ([key]) => selection === true || callerKeys.includes(key),
           ),
         );
 
-        return reusable({
+        return compiled.reusable({
           ...props,
           ...callerValues,
           options: values,

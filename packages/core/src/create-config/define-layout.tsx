@@ -22,12 +22,13 @@ export type {
 import {
   optionDefinitions,
   schemaOptionDefinitions,
+  withValidatedFields,
   validateOptionSchema,
   type OptionSchema,
 } from '../option-schema';
 import {
   normalizeCustomProps,
-  validateCustomProps,
+  createCustomPropsValidator,
   type CustomPropsInput,
   type NormalizedCustomProps,
   type CustomPropsObject,
@@ -2224,6 +2225,8 @@ function defineResourceLayoutImpl<
       );
     }
 
+    const validateLayoutProps = createCustomPropsValidator(resolvedLayoutProps);
+
     // A root option schema adds field definitions during render; without one
     // the definitions never change, so state composables can share one object.
     const staticStateDefinitions = rootOptionSchema
@@ -2261,11 +2264,7 @@ function defineResourceLayoutImpl<
         return () => publishResource?.(undefined, shellId);
       }, [publishResource, layoutContext.resource]);
 
-      const validatedProps = validateCustomProps(
-        resolvedLayoutProps,
-        props,
-        validationContext,
-      );
+      const validatedProps = validateLayoutProps(props, validationContext);
       const callSiteProps = props as Record<string, unknown>;
       const optionValues = (
         fallbackOptions?.owner === activeInspection.layout
@@ -2293,13 +2292,14 @@ function defineResourceLayoutImpl<
             )
           : undefined);
 
-      if (rootOptionSchema && rootValues) {
-        // Whole-object outputs must not run through preset input schemas again.
-        Object.assign(
-          mergedResolvedInProps,
-          schemaOptionDefinitions(rootOptionSchema, Object.keys(rootValues)),
-        );
-      }
+      const definitions: Record<string, unknown> =
+        rootOptionSchema && rootValues
+          ? withValidatedFields(
+              rootOptionSchema,
+              mergedResolvedInProps,
+              rootValues,
+            )
+          : mergedResolvedInProps;
 
       const includedPropValues: Record<string, unknown> = {};
       const requiredIncludedPropDefinitions: Record<string, PropDefinition> =
@@ -2313,8 +2313,8 @@ function defineResourceLayoutImpl<
         fromConfig,
         required,
       } of includedProps) {
-        const declared = key in mergedResolvedInProps;
-        const definition = mergedResolvedInProps[key];
+        const declared = key in definitions;
+        const definition = definitions[key];
         const suppliedKey = suppliedPropKey(key, definition);
         const isSchema = isStandardSchema(definition);
 
@@ -2366,9 +2366,8 @@ function defineResourceLayoutImpl<
 
       for (const { key } of includedProps) {
         if (key in validatedIncludedProps) {
-          layoutRenderIncludedProps[
-            suppliedPropKey(key, mergedResolvedInProps[key])
-          ] = validatedIncludedProps[key];
+          layoutRenderIncludedProps[suppliedPropKey(key, definitions[key])] =
+            validatedIncludedProps[key];
         }
       }
       const layoutRenderProps = {
@@ -2392,7 +2391,7 @@ function defineResourceLayoutImpl<
                     scope: stateScope,
                     props: layoutRenderProps,
                     definitions: staticStateDefinitions ?? {
-                      ...mergedResolvedInProps,
+                      ...definitions,
                       ...resolvedLayoutProps,
                     },
                     inputProps: {
@@ -2767,6 +2766,13 @@ function defineResourceLayoutImpl<
 
       const { definition, shared } = contextRuntime;
       const Provider = shared.Provider;
+      const contextPlan = createShellPropsPlan(
+        definition,
+        resolvedOptions,
+        resolvedInProps,
+        splitInProps,
+        name,
+      );
       const includeDefinitions = {
         ...localProps?.include,
         ...definition.props?.include,
@@ -2818,14 +2824,9 @@ function defineResourceLayoutImpl<
             )
           : undefined;
         const { renderProps } = resolveShellRenderProps(
-          definition,
-          resolvedOptions,
-          resolvedInProps,
-          splitInProps,
+          contextPlan,
           props,
-          name,
           String(layoutContext.resource),
-          undefined,
           rootInputs,
           rootValues,
           layoutOptionValues,
@@ -4079,73 +4080,100 @@ interface ShellLayoutRuntime extends RenderDefinition<
   name?: string;
 }
 
+type ShellPropsPlan = ReturnType<typeof createShellPropsPlan>;
+
 /**
- * Resolves a shell or shared context block using the same prop contract.
+ * Prepares everything about a shell or shared context block's prop contract
+ * that does not depend on the props of one render.
  */
-function resolveShellRenderProps(
+function createShellPropsPlan(
   definition: Pick<ShellLayoutRuntime, 'props'>,
   resolvedOptions: ReturnType<typeof resolveOptionDefinitions>,
   resolvedInProps: Record<string, PropDefinition>,
   splitInProps: Record<string, unknown>,
-  props: Record<string, unknown>,
   name: string,
-  resource: string | undefined,
-  resolvedComposables: ComposableComponents | undefined,
-  rootInputs: Record<string, unknown>,
-  rootValues: Record<string, unknown> | undefined,
-  configValues?: Record<string, unknown>,
-  applyConfigDefaults = false,
+  resolvedComposables?: ComposableComponents,
 ) {
   const includeProps = definition.props?.include;
   const includePropKeys = Object.keys(includeProps ?? {});
-  const customDefinitions = normalizeCustomProps(
-    (definition.props?.custom ?? {}) as CustomPropsObject,
-  );
-  const validationContext = {
-    layoutName: name,
-    resource: resource ?? '',
-  };
-
   const rootOptionSchema = isStandardSchema(resolvedOptions)
     ? (resolvedOptions as OptionSchema)
     : undefined;
-  const mergedResolvedInProps = rootOptionSchema
+  const definitions: Record<string, unknown> = rootOptionSchema
     ? Object.assign(
         schemaOptionDefinitions(rootOptionSchema, includePropKeys),
         resolvedInProps,
       )
-    : ({
+    : {
         ...resolvedInProps,
-      } as Record<string, unknown>);
-
+      };
   const presetEntries = collectComposablePresetEntries(resolvedComposables);
 
   warnConflictingOptionDefinitions(name, resolvedInProps, presetEntries);
 
   for (const { props: presetPropDefinitions } of presetEntries) {
-    Object.assign(mergedResolvedInProps, presetPropDefinitions);
+    Object.assign(definitions, presetPropDefinitions);
   }
 
-  if (rootOptionSchema && rootValues) {
-    Object.assign(
-      mergedResolvedInProps,
-      schemaOptionDefinitions(rootOptionSchema, Object.keys(rootValues)),
-    );
-  }
+  return {
+    name,
+    includeProps,
+    includePropKeys,
+    rootOptionSchema,
+    definitions,
+    presetEntries,
+    splitInProps,
+    validateCustomProps: createCustomPropsValidator(
+      normalizeCustomProps(
+        (definition.props?.custom ?? {}) as CustomPropsObject,
+      ),
+    ),
+  };
+}
+
+/**
+ * Resolves a shell or shared context block using the same prop contract.
+ */
+function resolveShellRenderProps(
+  plan: ShellPropsPlan,
+  props: Record<string, unknown>,
+  resource: string | undefined,
+  rootInputs: Record<string, unknown>,
+  rootValues: Record<string, unknown> | undefined,
+  configValues?: Record<string, unknown>,
+  applyConfigDefaults = false,
+) {
+  const {
+    name,
+    includeProps,
+    includePropKeys,
+    rootOptionSchema,
+    presetEntries,
+    splitInProps,
+    validateCustomProps,
+  } = plan;
+  const validationContext = {
+    layoutName: name,
+    resource: resource ?? '',
+  };
+  const definitions =
+    rootOptionSchema && rootValues
+      ? withValidatedFields(rootOptionSchema, plan.definitions, rootValues)
+      : plan.definitions;
 
   // Included props: definition-time defaults from `options`, overridden by
   // anything passed to `<Shell>` (component passthrough). Computed before
   // preset validation so config-passthrough includes can reuse the defaults.
-  const includedPropDefinitions = pick(
-    mergedResolvedInProps,
-    includePropKeys,
-  ) as Record<string, unknown>;
+  const includedPropDefinitions = pick(definitions, includePropKeys) as Record<
+    string,
+    unknown
+  >;
   const includedPropValues = {
     ...resolvePropDefinitionValues(includedPropDefinitions),
   } as Record<string, unknown>;
 
   for (const key of includePropKeys) {
-    const definition = mergedResolvedInProps[key];
+    const definition = definitions[key];
     const suppliedKey = suppliedPropKey(key, definition);
     const behavior = includeProps?.[key];
     const callSiteValue = allowsComponentPassthrough(behavior)
@@ -4282,11 +4310,7 @@ function resolveShellRenderProps(
     }),
   );
 
-  const validatedCustomProps = validateCustomProps(
-    customDefinitions,
-    props,
-    validationContext,
-  );
+  const validatedCustomProps = validateCustomProps(props, validationContext);
 
   const defaultedIncludedProps: Record<string, unknown> = {};
 
@@ -4364,7 +4388,7 @@ function resolveShellRenderProps(
       key in validatedIncludedProps
         ? [
             [
-              suppliedPropKey(key, mergedResolvedInProps[key]),
+              suppliedPropKey(key, definitions[key]),
               validatedIncludedProps[
                 key as keyof typeof validatedIncludedProps
               ],
@@ -4440,6 +4464,15 @@ function createResourceLayoutShellComponent(
   const contextCustomDefinitions = normalizeCustomProps(
     (contextDefinition?.props?.custom ?? {}) as CustomPropsObject,
   );
+  const contextPlan =
+    contextDefinition &&
+    createShellPropsPlan(
+      contextDefinition,
+      resolvedOptions,
+      resolvedInProps,
+      splitInProps,
+      shellName,
+    );
   const useSharedContext =
     sharedContext?.useLayoutContext ?? useNoLayoutContext;
 
@@ -4557,6 +4590,19 @@ function createResourceLayoutShellComponent(
         : undefined,
     );
 
+    const shellPlan = useMemo(
+      () =>
+        createShellPropsPlan(
+          shell,
+          resolvedOptions,
+          resolvedInProps,
+          splitInProps,
+          shellName,
+          resolvedComposables,
+        ),
+      [resolvedComposables],
+    );
+
     if (resolvedComposables) {
       syncShellComposableDisplayNames(resolvedComposables, resource ?? '');
     }
@@ -4577,14 +4623,9 @@ function createResourceLayoutShellComponent(
         })
       : undefined;
     const { renderProps, composablePresetProps } = resolveShellRenderProps(
-      shell,
-      resolvedOptions,
-      resolvedInProps,
-      splitInProps,
+      shellPlan,
       props,
-      shellName,
       resource,
-      resolvedComposables,
       rootInputs,
       rootValues,
     );
@@ -4612,16 +4653,11 @@ function createResourceLayoutShellComponent(
       />
     );
 
-    if (contextDefinition && sharedContext) {
+    if (contextPlan && sharedContext) {
       const { renderProps: contextProps } = resolveShellRenderProps(
-        contextDefinition,
-        resolvedOptions,
-        resolvedInProps,
-        splitInProps,
+        contextPlan,
         props,
-        shellName,
         resource,
-        undefined,
         rootInputs,
         rootValues,
         undefined,
