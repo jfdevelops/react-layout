@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "arktype": ["./node_modules/arktype-3"],
+      "@jfdevelops/react-layout-validator": ["../validators/src/index.ts"],
+      "@jfdevelops/react-layout-adapters": ["../adapters/src/index.ts"],
+      "@jfdevelops/react-layout-internals": ["../internals/src/index.ts"]
+    }
+  }
+}
