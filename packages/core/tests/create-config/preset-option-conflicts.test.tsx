@@ -75,3 +75,39 @@ it('does not warn in production', () => {
 
   expect(warn).not.toHaveBeenCalled();
 });
+
+it('does not warn when options is one object schema', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const title = z.string();
+  const createHeading = defineComposableComponent({
+    name: 'Heading',
+    props: {
+      title,
+    },
+  });
+  const { createResourceLayout } = defineResourceLayout({
+    resources: ['users'],
+    options: z.object({
+      title,
+    }),
+    layout: {
+      composables: () => createHeading(({ title }) => <b>{title}</b>),
+      props: {
+        include: {
+          title: true,
+        },
+      },
+      render: ({ title }) => <h1>{title}</h1>,
+    },
+  });
+  const Users = createResourceLayout({
+    resource: 'users',
+    name: 'Users',
+    title: 'Users',
+  });
+
+  render(<Users />);
+
+  expect(screen.getByRole('heading')).toHaveTextContent('Users');
+  expect(warn).not.toHaveBeenCalled();
+});

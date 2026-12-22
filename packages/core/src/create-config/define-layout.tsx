@@ -2120,7 +2120,10 @@ function defineResourceLayoutImpl<
 
     const presetEntries = collectComposablePresetEntries(resolvedComposables);
 
-    warnConflictingOptionDefinitions(name, resolvedInProps, presetEntries);
+    // Fields of a whole-object schema are validated by that schema.
+    if (!rootOptionSchema) {
+      warnConflictingOptionDefinitions(name, resolvedInProps, presetEntries);
+    }
 
     for (const { props: presetPropDefinitions } of presetEntries) {
       Object.assign(mergedResolvedInProps, presetPropDefinitions);
@@ -4109,7 +4112,10 @@ function createShellPropsPlan(
       };
   const presetEntries = collectComposablePresetEntries(resolvedComposables);
 
-  warnConflictingOptionDefinitions(name, resolvedInProps, presetEntries);
+  // Fields of a whole-object schema are validated by that schema.
+  if (!rootOptionSchema) {
+    warnConflictingOptionDefinitions(name, resolvedInProps, presetEntries);
+  }
 
   for (const { props: presetPropDefinitions } of presetEntries) {
     Object.assign(definitions, presetPropDefinitions);
