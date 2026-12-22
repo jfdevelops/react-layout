@@ -1,11 +1,11 @@
-import { type } from 'arktype';
+import { builtIn } from '@jfdevelops/react-layout-validator';
 import { createReactLayoutError } from './react-layout-error';
 
-const context = type({
-  'reason?': 'string',
-  resource: 'unknown',
-  scope: "'resource'",
-  'validResources?': 'string[]',
+const context = builtIn.object({
+  reason: builtIn.string.optional(),
+  resource: builtIn.unknown,
+  scope: builtIn.literal('resource'),
+  validResources: builtIn.array(builtIn.string).optional(),
 });
 
 export type InvalidResourceContext = typeof context.infer;

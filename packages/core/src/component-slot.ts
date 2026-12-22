@@ -1,11 +1,11 @@
 import {
+  builtIn,
   componentSlotSymbol,
   type ComponentSlotBrand,
   type PropDefinitions,
   type ResolveProps,
   type StandardSchemaV1,
 } from '@jfdevelops/react-layout-validator';
-import { type } from 'arktype';
 import type { JSX } from 'react';
 
 /** The component a slot holds, receiving the props the slot declares. */
@@ -47,11 +47,6 @@ export interface ComponentSlotOptions<
   optional?: Optional;
 }
 
-const componentSchema = type('Function') as unknown as StandardSchemaV1<
-  unknown,
-  unknown
->;
-
 /**
  * Declares a component slot. Use it for a prop whose value is a component the
  * layout renders, optionally describing the props that component receives.
@@ -70,7 +65,7 @@ export function componentSlot<
 >(
   options: ComponentSlotOptions<Shape, Optional> = {},
 ): ComponentSlotDefinition<Shape, Optional> {
-  const standard = componentSchema['~standard'];
+  const standard = builtIn.callable['~standard'];
 
   return {
     '~standard': {

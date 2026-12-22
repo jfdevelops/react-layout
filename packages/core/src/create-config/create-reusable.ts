@@ -1,5 +1,6 @@
 import { createLayoutResourcesAccessor } from './resource-accessor';
 import {
+  builtIn,
   validateProps,
   isStandardSchema,
   type PropDefinition,
@@ -13,7 +14,6 @@ import {
   type OptionSchema,
 } from '../option-schema';
 import type { CreateReusable, ReusableOverlap } from './reusable-types';
-import { type } from 'arktype';
 import { fieldDefinitions } from '../schema-fields';
 import {
   acceptsUndefined,
@@ -526,8 +526,8 @@ export function createReusableBuilder(
   const keys = resources.map((entry) =>
     typeof entry === 'string' ? entry : entry.value,
   );
-  const selectedResources = type.enumerated(...keys).array();
-  const singleResource = type.enumerated(...getResourcePaths(resources));
+  const selectedResources = builtIn.array(builtIn.literal(...keys));
+  const singleResource = builtIn.literal(...getResourcePaths(resources));
   const resourcesAccessor = Object.assign(
     createLayoutResourcesAccessor(resources),
     {

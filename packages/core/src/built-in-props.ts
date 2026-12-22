@@ -1,6 +1,8 @@
-import { reactNode } from '@jfdevelops/react-layout-adapter-arktype';
-import type { StandardSchemaV1 } from '@jfdevelops/react-layout-validator';
-import { type } from 'arktype';
+import { createAdapter } from '@jfdevelops/react-layout-adapters';
+import {
+  builtIn,
+  type StandardSchemaV1,
+} from '@jfdevelops/react-layout-validator';
 import type { ReactNode } from 'react';
 
 /** The schema behind the `children: 'required'` shorthand. */
@@ -11,6 +13,44 @@ export type RequiredChildren = StandardSchemaV1<
 
 /** A children slot that may be omitted. */
 export type OptionalChildren = StandardSchemaV1<ReactNode, ReactNode>;
+
+/** Publishes the TypeScript type devtools display for a schema. */
+function describe<Schema extends object>(schema: Schema, expression: string) {
+  return Object.assign(schema, {
+    expression,
+  });
+}
+
+function refine<Value>(
+  check: (value: unknown) => value is Value,
+  expression: string,
+) {
+  const schema: StandardSchemaV1<Value, Value> = {
+    '~standard': {
+      version: 1,
+      vendor: 'react-layout',
+      validate: (value) =>
+        check(value)
+          ? {
+              value,
+            }
+          : {
+              issues: [
+                {
+                  message: `Expected a ${expression}`,
+                },
+              ],
+            },
+    },
+  };
+
+  return describe(schema, expression);
+}
+
+const { reactNode } = createAdapter({
+  node: (check) => refine(check, 'ReactNode'),
+  element: (check) => refine(check, 'ReactElement'),
+});
 
 export const requiredChildren: RequiredChildren = reactNode();
 
@@ -146,9 +186,7 @@ export function objectDefinition(
 export function literalDefinition<const Value extends string>(
   value: Value,
 ): StandardSchemaV1<Value | undefined, Value> {
-  const standard = (
-    type.unit(value) as unknown as StandardSchemaV1<Value, Value>
-  )['~standard'];
+  const standard = builtIn.literal(value)['~standard'];
 
   return {
     '~standard': {
@@ -168,10 +206,10 @@ export function literalDefinition<const Value extends string>(
 export function enumDefinition<const Values extends ReadonlyArray<string>>(
   values: Values,
 ): StandardSchemaV1<Values[number], Values[number]> {
-  return type.enumerated(...values) as unknown as StandardSchemaV1<
-    Values[number],
-    Values[number]
-  >;
+  return describe(
+    builtIn.literal(...values),
+    values.map((value) => JSON.stringify(value)).join(' | '),
+  );
 }
 
 /**

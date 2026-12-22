@@ -1,12 +1,32 @@
-import { type } from 'arktype';
+import type { StandardSchemaV1 } from '@jfdevelops/react-layout-validator';
 import { createReactLayoutError } from './react-layout-error';
 
-const context = type('string').pipe((message) => ({
-  message,
-  scope: 'configuration',
-}));
+export type LayoutConfigurationErrorContext = {
+  message: string;
+  scope: string;
+};
 
-export type LayoutConfigurationErrorContext = typeof context.infer;
+const context: StandardSchemaV1<string, LayoutConfigurationErrorContext> = {
+  '~standard': {
+    version: 1,
+    vendor: 'react-layout',
+    validate: (message) =>
+      typeof message === 'string'
+        ? {
+            value: {
+              message,
+              scope: 'configuration',
+            },
+          }
+        : {
+            issues: [
+              {
+                message: 'Expected a string',
+              },
+            ],
+          },
+  },
+};
 
 /** Thrown when a layout or resource configuration cannot be used. */
 export class LayoutConfigurationError extends createReactLayoutError({

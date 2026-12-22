@@ -566,9 +566,9 @@ importers:
       '@jfdevelops/create-error':
         specifier: 0.2.1
         version: 0.2.1
-      '@jfdevelops/react-layout-adapter-arktype':
+      '@jfdevelops/react-layout-adapters':
         specifier: workspace:*
-        version: link:../adapter-arktype
+        version: link:../adapters
       '@jfdevelops/react-layout-composables':
         specifier: workspace:*
         version: link:../composables
@@ -578,10 +578,10 @@ importers:
       '@jfdevelops/react-layout-validator':
         specifier: workspace:*
         version: link:../validators
-      arktype:
-        specifier: 2.2.8
-        version: 2.2.8
     devDependencies:
+      '@jfdevelops/react-layout-adapter-arktype':
+        specifier: workspace:*
+        version: link:../adapter-arktype
       '@jfdevelops/react-layout-adapter-effect':
         specifier: workspace:*
         version: link:../adapter-effect
@@ -627,6 +627,9 @@ importers:
       '@vitest/ui':
         specifier: 4.1.5
         version: 4.1.5(vitest@4.1.5)
+      arktype:
+        specifier: 2.2.8
+        version: 2.2.8
       effect:
         specifier: 4.1.4
         version: 4.1.4

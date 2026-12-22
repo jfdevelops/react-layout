@@ -1,11 +1,11 @@
-import { type } from 'arktype';
+import { builtIn } from '@jfdevelops/react-layout-validator';
 import { createReactLayoutError } from './react-layout-error';
 
-const context = type({
-  part: 'string',
-  expectedType: "'string' | 'number'",
-  receivedType: 'string',
-  scope: "'namingPart'",
+const context = builtIn.object({
+  part: builtIn.string,
+  expectedType: builtIn.literal('string', 'number'),
+  receivedType: builtIn.string,
+  scope: builtIn.literal('namingPart'),
 });
 
 export type InvalidPartTypeContext = typeof context.infer;
