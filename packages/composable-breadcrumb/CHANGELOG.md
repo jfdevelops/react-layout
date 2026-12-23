@@ -1,5 +1,13 @@
 # @jfdevelops/react-layout-composable-breadcrumb
 
+## 1.1.3
+
+### Patch Changes
+
+- Updated dependencies [1e39801]
+  - @jfdevelops/react-layout-composables@1.2.2
+  - @jfdevelops/react-layout-composable-navigation@0.1.3
+
 ## 1.1.2
 
 ### Patch Changes

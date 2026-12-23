@@ -1,5 +1,14 @@
 # @jfdevelops/react-layout-composable-actions
 
+## 0.2.2
+
+### Patch Changes
+
+- 1e39801: Update `@jfdevelops/create-error` to 0.3.0.
+- Updated dependencies [1e39801]
+  - @jfdevelops/react-layout-validator@1.2.1
+  - @jfdevelops/react-layout-composables@1.2.2
+
 ## 0.2.1
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @jfdevelops/react-layout-adapter-arktype
 
+## 1.2.0
+
+### Minor Changes
+
+- 2eb58d0: Support ArkType 3. The `arktype` peer range is now `^2.2.8 || ^3.0.0`.
+
 ## 1.1.0
 
 ### Minor Changes
