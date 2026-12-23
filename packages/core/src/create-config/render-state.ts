@@ -18,6 +18,10 @@ import {
   type ResolveCallProps,
 } from '../custom-props';
 import { createLazyLoader, type LazyLoader } from '../lazy/create-lazy-loader';
+import {
+  withLazyErrorReporter,
+  type LazyErrorReporter,
+} from '../lazy/error-reporter';
 import { acceptsUndefined } from '../built-in-props';
 import { inspectLazy, withLazyHandle } from '../lazy/inspection';
 import type {
@@ -132,7 +136,12 @@ export type LazyRenderState<Definition extends AnyRenderStateDefinition> =
     readonly [lazyOptionsSymbol]: LazyOptions & {
       defaults: () => LazyResourceStates;
     };
-    readonly [lazyInspectionSymbol]: ReturnType<typeof inspectLazy>;
+    readonly [lazyInspectionSymbol]: Omit<
+      ReturnType<typeof inspectLazy>,
+      'setLabel'
+    > & {
+      setLabel(value: string, resource: string): void;
+    };
     readonly [lazyRenderStateSymbol]: () => Promise<Record<string, unknown>>;
     readonly definition?: Definition;
   };
@@ -1397,6 +1406,7 @@ export function createRenderStateBuilder<
   environment?: {
     store: InspectionStore;
     defaults: () => LazyResourceStates;
+    lazyErrorReporter?: LazyErrorReporter;
     onLazy?: () => void;
   },
 ): CreateRenderStateBuilderResult<
@@ -1879,12 +1889,17 @@ export function createRenderStateBuilder<
           }
         : input;
     const inspection = inspectLazy('Render state');
+    let layoutResource: string | undefined;
     const loaderOptions = {
       load: options.load,
       select: (module: Record<string, unknown>) =>
         findDefinedRenderState(module, loaderOptions.label),
       label: 'Render state',
-      hooks: inspection.hooks,
+      hooks: withLazyErrorReporter(
+        inspection.hooks,
+        environment?.lazyErrorReporter,
+        () => layoutResource,
+      ),
     };
     const loader = createLazyLoader(loaderOptions);
     const lazyState = withLazyHandle(
@@ -1897,11 +1912,12 @@ export function createRenderStateBuilder<
         },
         [lazyInspectionSymbol]: {
           ...inspection,
-          setLabel(value: string) {
+          setLabel(value: string, resource: string) {
             if (loader.status !== 'unresolved') {
               return;
             }
             loaderOptions.label = value;
+            layoutResource = resource;
             inspection.setLabel(value);
           },
         },

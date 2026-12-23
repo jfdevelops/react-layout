@@ -22,6 +22,12 @@ import {
   type CreateLazyRenderState,
 } from '../lazy/create-render-state';
 import { lazyDefaultsSymbol } from '../lazy/types';
+import {
+  createLazyErrorReporter,
+  lazyErrorReporterSymbol,
+  withLazyErrorReporter,
+  type LazyErrorHandler,
+} from '../lazy/error-reporter';
 import type { LazyResourceError } from '../errors/lazy-resource-error';
 import {
   getLayoutDebug,
@@ -109,6 +115,12 @@ export interface CreateDefinedResourceLayoutOptions<
    * Layout-wide composables available to every render state.
    */
   composables?: LayoutComposablesDefinition<Resources, Composables>;
+  /**
+   * Called once for each failed lazy load, including failures an `Error`
+   * component handles. Use it to report failures; it does not change what
+   * renders.
+   */
+  onLazyError?: LazyErrorHandler;
 }
 
 /** The flat layout definition accepted after shared configuration is bound. */
@@ -639,6 +651,7 @@ export function createDefinedResourceLayout<
   const { resources, options = {} as Options, composables } = configuration;
   const defineBoundLayout = defineResourceLayout.forResources(...resources);
   const inspection = createInspectionStore();
+  const lazyErrorReporter = createLazyErrorReporter(configuration.onLazyError);
   let lazyDefaults: LazyResourceStates<ResourcePath<Resources>> = {};
   let lazyDefaultsDefined = false;
   let lazyLayoutCreated = false;
@@ -690,6 +703,7 @@ export function createDefinedResourceLayout<
       : defineBoundLayout;
     const definition = define({
       [lazyDefaultsSymbol]: () => lazyDefaults,
+      [lazyErrorReporterSymbol]: lazyErrorReporter,
       [layoutDebug]: getLayoutDebug(layout) ?? getLayoutDebug(configuration),
       options,
       name: layout.name ?? configuration.name,
@@ -784,7 +798,11 @@ export function createDefinedResourceLayout<
         },
       },
       () => lazyDefaults,
-      lazyInspection.hooks,
+      withLazyErrorReporter(
+        lazyInspection.hooks,
+        lazyErrorReporter,
+        () => label,
+      ),
     );
   };
 
@@ -810,6 +828,7 @@ export function createDefinedResourceLayout<
       {
         store: inspection,
         defaults: () => lazyDefaults as LazyResourceStates,
+        lazyErrorReporter,
         onLazy: () => {
           lazyLayoutCreated = true;
         },

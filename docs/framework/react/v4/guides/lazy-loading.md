@@ -11,6 +11,7 @@ In this guide you will:
 - load a whole page lazily and preload it from a route
 - set shared `Loading` and `Error` defaults
 - handle typed lazy errors and retry
+- report lazy errors
 - load one state lazily
 - split scoped content
 
@@ -143,6 +144,43 @@ export type LazyError = typeof defineLazyDefaults.errors;
 ```
 
 > **Warning:** Lazy defaults handle lazy failures only. A page's render errors go to its `Error` state if it has one. See [Render states](../concepts/states.md#errors).
+
+## Report lazy errors
+
+When an `Error` component handles a lazy failure, the error does not reach your app's own error boundary. Pass `onLazyError` to `createDefinedResourceLayout` to send those failures to your error reporting.
+
+```tsx example=v4/guides/lazy-error-reporting.tsx
+import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
+
+const { defineResourceLayout } = createDefinedResourceLayout({
+  resources: ['appointments', 'availability'],
+  onLazyError: (error, { resource }) => {
+    navigator.sendBeacon(
+      '/api/errors',
+      JSON.stringify({
+        code: error.code,
+        message: error.message,
+        resource,
+      }),
+    );
+  },
+});
+
+export const Appointments = defineResourceLayout.lazy({
+  resource: 'appointments',
+  load: () => import('../appointments-layout'),
+});
+```
+
+It covers lazy pages, states and scoped content created from that factory, in development and production.
+
+- It runs once for each failed attempt, so a retry that fails again is reported again. If a loaded page has no state with the requested name, each missing name is reported. A failure that passes through several lazy loads is reported once.
+- It also runs for a failed `preload()`. The promise still rejects, so handle the rejection where you call it.
+- It runs in a microtask, outside render, and does not change what your users see. If it throws, the library logs what it threw with `console.error`.
+- `error` is one of the lazy errors in the table above. For a failed import, `error.cause` is the original error.
+- `resource` is `undefined` when you preload a lazy state before any layout uses it. When several layouts share a lazy state, it is the resource of the last one created before the first load started, and a retry keeps it.
+
+Render errors are not lazy errors, so they are not reported here.
 
 ## Load one state lazily
 
