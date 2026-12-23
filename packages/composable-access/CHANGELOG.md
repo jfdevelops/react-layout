@@ -1,5 +1,13 @@
 # @jfdevelops/react-layout-composable-access
 
+## 0.1.3
+
+### Patch Changes
+
+- Updated dependencies [1e39801]
+  - @jfdevelops/react-layout-validator@1.2.1
+  - @jfdevelops/react-layout-composables@1.2.2
+
 ## 0.1.2
 
 ### Patch Changes

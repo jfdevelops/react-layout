@@ -1,5 +1,11 @@
 # @jfdevelops/react-layout-validator
 
+## 1.2.1
+
+### Patch Changes
+
+- 1e39801: Update `@jfdevelops/create-error` to 0.3.0.
+
 ## 1.2.0
 
 ### Minor Changes

@@ -1,5 +1,20 @@
 # @jfdevelops/react-layout
 
+## 4.6.0
+
+### Minor Changes
+
+- f7fe3aa: Core no longer depends on arktype. Its error contexts, `children` shorthand, component slots and resource checks use the library's built-in validators, which removes about 48 KB (gzipped) from a production bundle. Messages for these checks now read like `Expected a ReactNode` or `Expected one of users, posts`. To keep using ArkType schemas, install `arktype` and `@jfdevelops/react-layout-adapter-arktype` yourself.
+- 5b05ab3: Warn in development when an entry in `options` and a preset composable declare the same prop with different definitions. The preset's definition replaces the option's, so the option's rules never run. Share one definition, or `rename` the preset's prop.
+
+### Patch Changes
+
+- 1e39801: Update `@jfdevelops/create-error` to 0.3.0.
+- 7ce3056: Prepare shell, shared context, custom prop and whole-schema reusable validation once instead of on every render or call. Fix a component slot prop that disappeared when a page with a whole-object `options` schema rendered again.
+- Updated dependencies [1e39801]
+  - @jfdevelops/react-layout-validator@1.2.1
+  - @jfdevelops/react-layout-composables@1.2.2
+
 ## 4.5.0
 
 ### Minor Changes
