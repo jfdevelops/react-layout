@@ -180,7 +180,7 @@ It covers lazy pages, states and scoped content created from that factory, in de
 - `error` is one of the lazy errors in the table above. For a failed import, `error.cause` is the original error.
 - `resource` is `undefined` when you preload a lazy state before any layout uses it. When several layouts share a lazy state, it is the resource of the last one created before the first load started, and a retry keeps it.
 
-Render errors are not lazy errors, so they are not reported here.
+Render errors are not lazy errors, so they are not reported here. Use [`onRenderError`](./render-states.md#report-render-errors) for render failures that a layout's `Error` state handles.
 
 ## Load one state lazily
 

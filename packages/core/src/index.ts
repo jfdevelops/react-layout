@@ -273,6 +273,11 @@ export type {
 
 export type { LazyErrorHandler, LazyErrorInfo } from './lazy/error-reporter';
 
+export type {
+  RenderErrorHandler,
+  RenderErrorInfo,
+} from './create-config/render-error-handler';
+
 export type { ScopedComponentRenderFn } from './lazy/scoped-content';
 
 export type {
