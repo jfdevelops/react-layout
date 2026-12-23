@@ -1,4 +1,3 @@
-import type { StandardSchemaV1 } from '@jfdevelops/react-layout-validator';
 import { createReactLayoutError } from './react-layout-error';
 
 export type LayoutConfigurationErrorContext = {
@@ -6,32 +5,21 @@ export type LayoutConfigurationErrorContext = {
   scope: string;
 };
 
-const context: StandardSchemaV1<string, LayoutConfigurationErrorContext> = {
-  '~standard': {
-    version: 1,
-    vendor: 'react-layout',
-    validate: (message) =>
-      typeof message === 'string'
-        ? {
-            value: {
-              message,
-              scope: 'configuration',
-            },
-          }
-        : {
-            issues: [
-              {
-                message: 'Expected a string',
-              },
-            ],
-          },
-  },
-};
+function parseContext(message: string): LayoutConfigurationErrorContext {
+  if (typeof message !== 'string') {
+    throw new TypeError('Invalid error context: Expected a string');
+  }
+
+  return {
+    message,
+    scope: 'configuration',
+  };
+}
 
 /** Thrown when a layout or resource configuration cannot be used. */
 export class LayoutConfigurationError extends createReactLayoutError({
   code: 'layoutConfiguration',
   scope: 'configuration',
 })
-  .defineContext(context)
+  .defineContext(parseContext)
   .implement(({ context }) => context.message) {}

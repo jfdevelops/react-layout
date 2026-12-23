@@ -23,6 +23,20 @@ describe('React Layout errors', () => {
     });
   });
 
+  it('validates and normalizes the layout configuration context', () => {
+    const error = new LayoutConfigurationError('Invalid layout configuration');
+
+    expect(error.context).toEqual({
+      message: 'Invalid layout configuration',
+      scope: 'configuration',
+    });
+    expect(
+      () =>
+        // @ts-expect-error The constructor only accepts a string.
+        new LayoutConfigurationError(42),
+    ).toThrow(new TypeError('Invalid error context: Expected a string'));
+  });
+
   it('creates an invalid configuration error', () => {
     const error = new InvalidConfigError({
       reason: 'A paths definition is required',
