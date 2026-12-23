@@ -193,6 +193,88 @@ describe('onRenderError', () => {
     expect(onRenderError).not.toHaveBeenCalled();
   });
 
+  it.each(['Detail', 'default'] as const)(
+    'shows the Error state when a lazy %s state fails to render, and retries',
+    async (state) => {
+      let shouldFail = true;
+      const onRenderError = vi.fn<RenderErrorHandler>();
+      const onLazyError = vi.fn<LazyErrorHandler>();
+      const factory = createFactory(onRenderError, onLazyError);
+      const loaded = factory.createRenderState({
+        state,
+        render: () => (shouldFail ? <Broken /> : <p>Recovered</p>),
+      } as never);
+      const load = vi.fn<() => Promise<Record<string, unknown>>>(async () => ({
+        loaded,
+      }));
+      const lazyState = factory.createRenderState.lazy(load as never);
+      const Page = factory
+        .defineResourceLayout({
+          render: {
+            default: () => <p>Users</p>,
+            [state]: lazyState,
+            Error: ErrorState,
+          },
+        } as never)
+        .createResourceLayout({
+          resource: 'users',
+          name: 'Users',
+        } as never) as unknown as ComponentType & { Detail: ComponentType };
+      const View = state === 'default' ? Page : Page.Detail;
+
+      render(<View />);
+      const retry = await screen.findByRole('button');
+
+      expect(onRenderError).toHaveBeenCalledOnce();
+      expect(onRenderError.mock.calls[0]![0]).toMatchObject({
+        state,
+        cause,
+      });
+
+      shouldFail = false;
+      fireEvent.click(retry);
+
+      expect(await screen.findByText('Recovered')).toBeInTheDocument();
+      expect(load).toHaveBeenCalledOnce();
+      expect(onLazyError).not.toHaveBeenCalled();
+    },
+  );
+
+  it('names a lazy state used inside another state', async () => {
+    const onRenderError = vi.fn<RenderErrorHandler>();
+    const factory = createFactory(onRenderError);
+    const Imported = factory.createRenderState({
+      state: 'Imported',
+      render: () => <Broken />,
+    });
+    const Lazy = factory.createRenderState.lazy(async () => ({
+      Imported,
+    }));
+    const Default = factory.createRenderState({
+      composables: () => ({
+        Lazy: Lazy.asComposable(),
+      }),
+      render: (_props, { composables }) => <composables.Lazy />,
+    });
+    const Page = factory
+      .defineResourceLayout({
+        render: {
+          ...Default,
+          Error: ErrorState,
+        },
+      } as never)
+      .createResourceLayout({
+        resource: 'users',
+        name: 'Users',
+      } as never) as unknown as ComponentType;
+
+    render(<Page />);
+    await screen.findByRole('button');
+
+    expect(onRenderError).toHaveBeenCalledOnce();
+    expect(onRenderError.mock.calls[0]![0].state).toBe('Imported');
+  });
+
   it('sends a lazy failure handled by an Error state only to onLazyError', async () => {
     const onRenderError = vi.fn<RenderErrorHandler>();
     const onLazyError = vi.fn<LazyErrorHandler>();

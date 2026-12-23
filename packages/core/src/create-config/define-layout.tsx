@@ -2435,27 +2435,7 @@ function defineResourceLayoutImpl<
 
       const ErrorComponent = stateComponents.Error;
 
-      return ErrorComponent ? (
-        <RenderStateBoundary
-          onCatch={(error, info) => reportRenderError('default', error, info)}
-          fallback={(error, retry) => (
-            <RenderStateRetryContext.Provider value={retry}>
-              <ErrorComponent
-                error={toResourceStateError(
-                  String(layoutContext.resource),
-                  'default',
-                  error,
-                )}
-                retry={retry}
-              />
-            </RenderStateRetryContext.Provider>
-          )}
-        >
-          {rendered}
-        </RenderStateBoundary>
-      ) : (
-        rendered
-      );
+      return withErrorState(() => 'default', ErrorComponent, rendered);
     }
 
     function createComposition<
@@ -2498,6 +2478,38 @@ function defineResourceLayoutImpl<
       );
     }
 
+    // A referenced lazy state's name is known only once its module has loaded,
+    // so the name is read when an error is caught.
+    function withErrorState(
+      getStateName: () => string,
+      ErrorComponent: (typeof stateComponents)[string] | undefined,
+      rendered: JSX.Element,
+    ) {
+      return ErrorComponent ? (
+        <RenderStateBoundary
+          onCatch={(error, info) =>
+            reportRenderError(getStateName(), error, info)
+          }
+          fallback={(error, retry) => (
+            <RenderStateRetryContext.Provider value={retry}>
+              <ErrorComponent
+                error={toResourceStateError(
+                  String(layoutContext.resource),
+                  getStateName(),
+                  error,
+                )}
+                retry={retry}
+              />
+            </RenderStateRetryContext.Provider>
+          )}
+        >
+          {rendered}
+        </RenderStateBoundary>
+      ) : (
+        rendered
+      );
+    }
+
     function createStateComponent(
       stateName: string,
       input: unknown,
@@ -2520,6 +2532,7 @@ function defineResourceLayoutImpl<
         );
         const label = `${layoutContext.resource}:${stateName}`;
         lazyInspection.setLabel(label, String(layoutContext.resource));
+        let loadedStateName = stateName;
         const map = (stateDefinition: AnyRenderStateDefinition) => {
           if (
             validateStateName &&
@@ -2529,10 +2542,12 @@ function defineResourceLayoutImpl<
             throw new LazyResourceStateNotFoundError(label, stateName);
           }
 
+          if (!validateStateName) {
+            loadedStateName = stateDefinition.state ?? stateName;
+          }
+
           return createLoadedStateComponent(
-            validateStateName
-              ? stateName
-              : (stateDefinition.state ?? stateName),
+            loadedStateName,
             stateDefinition,
             inspectedId,
           );
@@ -2554,7 +2569,9 @@ function defineResourceLayoutImpl<
               )
             : defaults.Error;
 
-          return (
+          return withErrorState(
+            () => loadedStateName,
+            ErrorState,
             <LazyBoundary
               loader={loader}
               map={map}
@@ -2571,7 +2588,7 @@ function defineResourceLayoutImpl<
                   <LoadingDefault resource={String(layoutContext.resource)} />
                 ) : null
               }
-            />
+            />,
           );
         }
 
@@ -2636,27 +2653,7 @@ function defineResourceLayoutImpl<
           </Suspense>
         );
 
-        return ErrorComponent ? (
-          <RenderStateBoundary
-            onCatch={(error, info) => reportRenderError(stateName, error, info)}
-            fallback={(error, retry) => (
-              <RenderStateRetryContext.Provider value={retry}>
-                <ErrorComponent
-                  error={toResourceStateError(
-                    String(layoutContext.resource),
-                    stateName,
-                    error,
-                  )}
-                  retry={retry}
-                />
-              </RenderStateRetryContext.Provider>
-            )}
-          >
-            {rendered}
-          </RenderStateBoundary>
-        ) : (
-          rendered
-        );
+        return withErrorState(() => stateName, ErrorComponent, rendered);
       }
 
       Object.assign(DeferredStateComponent, {
