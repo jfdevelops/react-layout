@@ -29,8 +29,8 @@
   },
   "scripts": {
     "build": "tsdown",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run --config ../adapters/vite.config.ts"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.arktype-3.json",
+    "test": "vitest run --config ../adapters/vite.config.ts && vitest run --config vitest.arktype-3.config.ts"
   },
   "dependencies": {
     "@jfdevelops/react-layout-adapters": "workspace:*",
@@ -40,12 +40,13 @@
     "@types/node": "24.10.1",
     "@types/react": "18.3.28",
     "arktype": "2.2.8",
+    "arktype-3": "npm:arktype@3.0.11",
     "react": "18.3.1",
     "tsdown": "0.22.1",
     "vitest": "4.1.5"
   },
   "peerDependencies": {
-    "arktype": "^2.2.8",
+    "arktype": "^2.2.8 || ^3.0.0",
     "react": ">=18"
   },
   "engines": {

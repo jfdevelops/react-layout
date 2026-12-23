@@ -1,11 +1,11 @@
-import { type } from 'arktype';
+import { builtIn } from '@jfdevelops/react-layout-validator';
 import { createReactLayoutError } from './react-layout-error';
 
-const context = type({
-  path: 'string',
-  'providedVariables?': 'string[]',
-  scope: "'pathVariable'",
-  variable: 'string',
+const context = builtIn.object({
+  path: builtIn.string,
+  providedVariables: builtIn.array(builtIn.string).optional(),
+  scope: builtIn.literal('pathVariable'),
+  variable: builtIn.string,
 });
 
 export type MissingPathVariableContext = typeof context.infer;

@@ -133,6 +133,9 @@ importers:
       arktype:
         specifier: 2.2.8
         version: 2.2.8
+      arktype-3:
+        specifier: npm:arktype@3.0.11
+        version: arktype@3.0.11
       react:
         specifier: 18.3.1
         version: 18.3.1
@@ -295,8 +298,8 @@ importers:
   packages/composable-actions:
     dependencies:
       '@jfdevelops/create-error':
-        specifier: 0.2.1
-        version: 0.2.1
+        specifier: 0.3.0
+        version: 0.3.0
       '@jfdevelops/react-layout-composables':
         specifier: workspace:*
         version: link:../composables
@@ -506,8 +509,8 @@ importers:
   packages/composables:
     dependencies:
       '@jfdevelops/create-error':
-        specifier: 0.2.1
-        version: 0.2.1
+        specifier: 0.3.0
+        version: 0.3.0
       '@jfdevelops/react-layout-validator':
         specifier: workspace:*
         version: link:../validators
@@ -564,11 +567,11 @@ importers:
   packages/core:
     dependencies:
       '@jfdevelops/create-error':
-        specifier: 0.2.1
-        version: 0.2.1
-      '@jfdevelops/react-layout-adapter-arktype':
+        specifier: 0.3.0
+        version: 0.3.0
+      '@jfdevelops/react-layout-adapters':
         specifier: workspace:*
-        version: link:../adapter-arktype
+        version: link:../adapters
       '@jfdevelops/react-layout-composables':
         specifier: workspace:*
         version: link:../composables
@@ -578,10 +581,10 @@ importers:
       '@jfdevelops/react-layout-validator':
         specifier: workspace:*
         version: link:../validators
-      arktype:
-        specifier: 2.2.8
-        version: 2.2.8
     devDependencies:
+      '@jfdevelops/react-layout-adapter-arktype':
+        specifier: workspace:*
+        version: link:../adapter-arktype
       '@jfdevelops/react-layout-adapter-effect':
         specifier: workspace:*
         version: link:../adapter-effect
@@ -627,6 +630,9 @@ importers:
       '@vitest/ui':
         specifier: 4.1.5
         version: 4.1.5(vitest@4.1.5)
+      arktype:
+        specifier: 2.2.8
+        version: 2.2.8
       effect:
         specifier: 4.1.4
         version: 4.1.4
@@ -758,8 +764,8 @@ importers:
   packages/validators:
     dependencies:
       '@jfdevelops/create-error':
-        specifier: 0.2.1
-        version: 0.2.1
+        specifier: 0.3.0
+        version: 0.3.0
       '@standard-schema/spec':
         specifier: ^1.1.0
         version: 1.1.0
@@ -1230,8 +1236,8 @@ packages:
     engines: {node: '>=22.12.0'}
     hasBin: true
 
-  '@jfdevelops/create-error@0.2.1':
-    resolution: {integrity: sha512-sTbCdEy+f850Qqlo3SpGMk7GydQn+IvMDQ/ZkwTuwZvCWsbZrSfysOMIrPiJeaM6nhMZP/cSMcnTwN/PpiOMCA==}
+  '@jfdevelops/create-error@0.3.0':
+    resolution: {integrity: sha512-0FSqcHGsxhIAAdupeU6JPkwtNMjejsIIFA3Zqr2n/dOaOE0h8pq/xJOyTrI/rpCP2fJBgN2CeMAq5FSIzQ33Nw==}
     engines: {node: '>=20.19.0'}
 
   '@jfdevelops/docs@0.3.0':
@@ -2273,6 +2279,10 @@ packages:
 
   arktype@2.2.8:
     resolution: {integrity: sha512-tZyLza7kO2vN8BXBKcj4t43IVMe8/ZyqlITH0chZv7FfEw+edLovpY922tqcK4mCjTpf4oNo2xV6np7tquP1ww==}
+
+  arktype@3.0.11:
+    resolution: {integrity: sha512-mkhguHJrbhTv6QOT4uJR4u/kvrSS33kpyU5ams9ZOTIQN6Nnv8OP3OjDFNjMd1PJJHsM+UYNqII0CO6t1TEknQ==}
+    hasBin: true
 
   array-union@2.1.0:
     resolution: {integrity: sha512-HGyxoOTYUyCM6stUe6EJgnd4EoewAI7zMdfqO+kGjnlZmBDz/cR5pf8r/cR4Wq60sL/p0IkcjUEEPwS3GFrIyw==}
@@ -5103,7 +5113,7 @@ snapshots:
       yaml: 2.9.1
       zod: 4.6.7
 
-  '@jfdevelops/create-error@0.2.1':
+  '@jfdevelops/create-error@0.3.0':
     dependencies:
       '@standard-schema/spec': 1.1.0
 
@@ -5907,6 +5917,8 @@ snapshots:
       '@ark/schema': 0.56.7
       '@ark/util': 0.56.7
       arkregex: 0.0.13
+
+  arktype@3.0.11: {}
 
   array-union@2.1.0: {}
 

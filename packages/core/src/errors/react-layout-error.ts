@@ -1,5 +1,5 @@
 import { createError } from '@jfdevelops/create-error';
-import { type } from 'arktype';
+import { builtIn } from '@jfdevelops/react-layout-validator';
 
 function makeJsonSafe(value: unknown): unknown {
   if (value === undefined) {
@@ -24,9 +24,9 @@ function makeJsonSafe(value: unknown): unknown {
 
 /** @internal */
 export const createReactLayoutError = createError({
-  definition: type({
-    code: 'string',
-    scope: 'string',
+  definition: builtIn.object({
+    code: builtIn.string,
+    scope: builtIn.string,
   }),
   data: {
     property: 'context',

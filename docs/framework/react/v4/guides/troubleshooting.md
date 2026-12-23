@@ -57,6 +57,10 @@ A `PropError`. Read `error.path`, `error.layoutName`, `error.resource` and `erro
 
 Values for ordinary options are checked each time the page renders, including the ones you gave at creation. A wrong value shows up on the first render. Values for preset composable props are checked at creation. See [Options and props](../concepts/props.md#when-validation-runs).
 
+### An option's schema does not run
+
+When `options` is a map, a preset composable that declares a prop with the same name replaces the option's definition. The console shows `Option "title" and composable "Heading" declare different definitions for one prop` in development. Share one definition between them, or `rename` the preset's prop. When `options` is one object schema, that schema always runs. See [Presets that share a prop](./composables-and-presets.md#presets-that-share-a-prop).
+
 ### A schema default does not apply
 
 With an options map, an include marked `'optional'` that nobody supplies is not validated, so its default does not run. Use a required include, such as `true`, handle `undefined` in the render callback, or give `options` one object schema, which applies field defaults.
@@ -185,7 +189,7 @@ They need `@jfdevelops/react-layout-devtools-vite` in a development Vite build. 
 
 ### Peer dependency warnings from an adapter
 
-Adapters need `react` 18 or newer and their schema library in the supported range: Zod `^4.0.0`, Valibot `^1.0.0`, ArkType `^2.2.8` and Effect `^4.0.0`. See [Installation](../installation.md#companion-packages).
+Adapters need `react` 18 or newer and their schema library in the supported range: Zod `^4.0.0`, Valibot `^1.0.0`, ArkType `^2.2.8 || ^3.0.0` and Effect `^4.0.0`. See [Installation](../installation.md#companion-packages).
 
 ### An Effect schema is not accepted
 

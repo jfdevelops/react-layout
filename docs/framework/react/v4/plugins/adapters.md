@@ -12,7 +12,7 @@ An adapter gives your schema library `reactNode()` and `reactElement()` schemas 
 | --- | --- | --- |
 | `@jfdevelops/react-layout-adapter-zod` | Zod | `react`, `zod ^4.0.0` |
 | `@jfdevelops/react-layout-adapter-valibot` | Valibot | `react`, `valibot ^1.0.0` |
-| `@jfdevelops/react-layout-adapter-arktype` | ArkType | `react`, `arktype ^2.2.8` |
+| `@jfdevelops/react-layout-adapter-arktype` | ArkType | `react`, `arktype ^2.2.8 \|\| ^3.0.0` |
 | `@jfdevelops/react-layout-adapter-effect` | Effect | `react`, `effect ^4.0.0` |
 | `@jfdevelops/react-layout-adapters` | None. Shared tools for writing an adapter. | `react` |
 

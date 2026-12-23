@@ -65,6 +65,21 @@ export function schemaOptionDefinitions(
   });
 }
 
+/**
+ * Replaces the definitions of fields the whole schema already validated, so a
+ * preset's schema does not run on its output. `definitions` is left unchanged.
+ */
+export function withValidatedFields(
+  schema: OptionSchema,
+  definitions: Record<string, unknown>,
+  values: Record<string, unknown>,
+): Record<string, unknown> {
+  return {
+    ...definitions,
+    ...schemaOptionDefinitions(schema, Object.keys(values)),
+  };
+}
+
 export function optionDefinitions(value: unknown, keys: Iterable<string> = []) {
   return isStandardSchema(value)
     ? schemaOptionDefinitions(value as OptionSchema, keys)

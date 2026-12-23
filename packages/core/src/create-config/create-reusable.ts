@@ -1,5 +1,6 @@
 import { createLayoutResourcesAccessor } from './resource-accessor';
 import {
+  builtIn,
   validateProps,
   isStandardSchema,
   type PropDefinition,
@@ -13,7 +14,6 @@ import {
   type OptionSchema,
 } from '../option-schema';
 import type { CreateReusable, ReusableOverlap } from './reusable-types';
-import { type } from 'arktype';
 import { fieldDefinitions } from '../schema-fields';
 import {
   acceptsUndefined,
@@ -462,14 +462,23 @@ export function createReusableBuilder(
       overlap?: ReusableOverlap;
       fn: (props: Record<string, unknown>) => unknown;
     }) {
+      type Reusable = (props: Record<string, unknown>) => unknown;
+
+      let reusableWithoutOptions: Reusable | undefined;
+      // Compiling depends only on which fields the schema output holds.
+      let compiled: { fields: string; reusable: Reusable } | undefined;
+
       return function schemaReusable(props: Record<string, unknown> = {}) {
         const selection = definition.props?.include?.options;
         const usesOptions =
           selection !== undefined || definition.select?.options !== undefined;
         if (!usesOptions) {
-          return createReusableBuilder(resources, {})(definition as never)(
-            props,
-          );
+          reusableWithoutOptions ??= createReusableBuilder(
+            resources,
+            {},
+          )(definition as never) as Reusable;
+
+          return reusableWithoutOptions(props);
         }
         const source = props.options ?? {};
         if (
@@ -501,21 +510,26 @@ export function createReusableBuilder(
           }
         }
         const values = validateOptionSchema(options as OptionSchema, input);
-        const definitions = schemaOptionDefinitions(
-          options as OptionSchema,
-          Object.keys(values),
-        );
-        const reusable = createReusableBuilder(
-          resources,
-          definitions,
-        )(definition as never);
+        const keys = Object.keys(values);
+        const fields = JSON.stringify(keys);
+
+        if (compiled?.fields !== fields) {
+          compiled = {
+            fields,
+            reusable: createReusableBuilder(
+              resources,
+              schemaOptionDefinitions(options as OptionSchema, keys),
+            )(definition as never) as Reusable,
+          };
+        }
+
         const callerValues = Object.fromEntries(
           Object.entries(values).filter(
             ([key]) => selection === true || callerKeys.includes(key),
           ),
         );
 
-        return reusable({
+        return compiled.reusable({
           ...props,
           ...callerValues,
           options: values,
@@ -526,8 +540,8 @@ export function createReusableBuilder(
   const keys = resources.map((entry) =>
     typeof entry === 'string' ? entry : entry.value,
   );
-  const selectedResources = type.enumerated(...keys).array();
-  const singleResource = type.enumerated(...getResourcePaths(resources));
+  const selectedResources = builtIn.array(builtIn.literal(...keys));
+  const singleResource = builtIn.literal(...getResourcePaths(resources));
   const resourcesAccessor = Object.assign(
     createLayoutResourcesAccessor(resources),
     {

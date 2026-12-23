@@ -148,6 +148,8 @@ export const Users = createResourceLayout({
 
 Presets in one layout that declare the same prop receive the same page value, so they must share one definition. `Header` and `Meta` both extend the copy contract, which is why the example above supplies `title` and `description` once. Two different definitions for one prop throw a `ConflictingPresetPropError` when the page is created. Fix it by renaming one prop or by sharing one definition. See [ConflictingPresetPropError](../errors/conflicting-preset-prop.md).
 
+An entry in an `options` map and a preset can also declare the same prop. The preset's definition is then the only one that validates the value, so rules on the option, such as a minimum length, never run. In development, a different definition for the same prop logs a warning. Use one definition for both, or `rename` the preset's prop.
+
 A preset whose props are all optional can be rendered without props. It then uses the values supplied when the page was created.
 
 ## Rename and extend
