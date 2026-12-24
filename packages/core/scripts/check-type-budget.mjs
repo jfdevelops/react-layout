@@ -12,8 +12,9 @@ import { spawnSync } from 'node:child_process';
 // roughly 5.9 million instantiations after avoiding redundant
 // shared-contract expansion and metadata traversal. Staged definition builders,
 // plain/shell context contracts, and their runtime/consumer fixtures measure
-// roughly 6.15 million instantiations. Retain roughly 2% headroom.
-const instantiationBudget = 6_250_000;
+// roughly 6.15 million instantiations. Error state and page config consumer
+// fixtures bring that to roughly 6.3 million. Retain roughly 2% headroom.
+const instantiationBudget = 6_400_000;
 
 const result = spawnSync('tsc --noEmit --extendedDiagnostics', {
   encoding: 'utf8',

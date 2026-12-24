@@ -21,6 +21,7 @@ import {
   type ShellLayoutDefinition,
 } from './define-layout';
 import { bindHostedFactory } from './resource-surface';
+import type { ErrorStateOptions } from './error-states';
 import type { LayoutNameInput } from './layout-name';
 import type { LayoutComposablesDefinition } from './render-state';
 import type { SurfaceResources } from './surface-host';
@@ -33,6 +34,8 @@ type SurfaceInput = {
   composables?: unknown;
   props?: { include?: object; custom?: CustomPropsObject };
   render?: unknown;
+  errorStates?: Record<string, string | undefined>;
+  rethrow?: (error: unknown) => boolean;
   shell?: Record<string, unknown>;
   namespace?: boolean;
   name?: LayoutNameInput<LayoutResourceKey<NonEmptyResources>>;
@@ -197,7 +200,9 @@ type ContextualSurface<Entry extends SurfaceInput> = {
     ShellInclude<Entry>,
     ShellCustom<Entry>
   >;
-};
+} & (Entry extends { render: infer Render extends { default: unknown } }
+  ? ErrorStateOptions<Render>
+  : {});
 
 /** Defines independent families or registers completed layouts without changing them. */
 export function defineResourceSurfaces<
@@ -253,7 +258,8 @@ export function defineResourceSurfaces(
       continue;
     }
 
-    const { host, shell, render, ...configuration } = entry;
+    const { host, shell, render, errorStates, rethrow, ...configuration } =
+      entry;
     const definition = shell
       ? defineResourceLayout.withLayout({
           ...configuration,
@@ -262,12 +268,16 @@ export function defineResourceSurfaces(
             props: configuration.props,
             composables: configuration.composables,
             render,
+            errorStates,
+            rethrow,
           },
         } as never)
       : createDefinedResourceLayout(
           configuration as never,
         ).defineResourceLayout({
           render,
+          errorStates,
+          rethrow,
         } as never);
 
     if (host) {

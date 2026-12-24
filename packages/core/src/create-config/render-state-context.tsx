@@ -13,7 +13,7 @@ export function RenderStateFallback({
   state,
   children,
 }: {
-  state: 'Loading' | 'Error';
+  state: string;
   children: import('react').ReactNode;
 }) {
   return (

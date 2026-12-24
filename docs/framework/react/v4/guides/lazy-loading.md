@@ -180,7 +180,7 @@ It covers lazy pages, states and scoped content created from that factory, in de
 - `error` is one of the lazy errors in the table above. For a failed import, `error.cause` is the original error.
 - `resource` is `undefined` when you preload a lazy state before any layout uses it. When several layouts share a lazy state, it is the resource of the last one created before the first load started, and a retry keeps it.
 
-Render errors are not lazy errors, so they are not reported here. Use [`onRenderError`](./render-states.md#report-render-errors) for render failures that a layout's `Error` state handles.
+Render errors are not lazy errors, so they are not reported here. Use [`onRenderError`](./render-states.md#report-render-errors) for render failures that a layout's error state handles.
 
 ## Load one state lazily
 
@@ -236,7 +236,7 @@ export const auditState = createRenderState({
 });
 ```
 
-While the state loads, its `fallback` shows. Without one, the layout's `Loading` state shows, then the factory default. A failed import shows the layout's `Error` state, or the factory's lazy `Error` default when the layout has none.
+While the state loads, its `fallback` shows. Without one, the layout's `Loading` state shows, then the factory default. A failed import shows the state listed for it in [`errorStates`](./render-states.md#give-a-group-of-states-its-own-error-state), or the layout's `Error` state. When the layout has neither, it shows the factory's lazy `Error` default.
 
 The value `createRenderState.lazy` returns has no `createRenderState`, `as`, `options` or `props`. To derive from it, use `createRenderState.fromState({ ref })`. The derived state's schemas can be read once it has loaded. See [Derive a state](./render-states.md#derive-a-state).
 

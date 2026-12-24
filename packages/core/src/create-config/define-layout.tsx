@@ -57,6 +57,10 @@ import {
   type RenderErrorHandler,
 } from './render-error-handler';
 import { isLazyResourceError } from '../errors/lazy-resource-error';
+import {
+  createErrorStateResolver,
+  type ErrorStateOptions,
+} from './error-states';
 import { LazyFallbackPropsContext } from '../lazy/fallback-props';
 import {
   lazyDefaultsSymbol,
@@ -282,6 +286,9 @@ interface LayoutRenderContext<
 type RenderStateBoundaryProps = {
   children: ReactNode;
   fallback: (error: unknown, retry: () => void) => ReactNode;
+  /** The state the fallback renders. */
+  state: string;
+  rethrow?: (error: unknown) => boolean;
   onRetry?: () => void;
   onCatch: (error: unknown, info: ErrorInfo) => void;
 };
@@ -289,6 +296,15 @@ type RenderStateBoundaryProps = {
 const RenderStateRetryContext = createContext<(() => void) | undefined>(
   undefined,
 );
+
+/** Calls an error state's render as a component, so it can use hooks. */
+function ErrorStateContent({
+  render,
+}: {
+  render: (retry: (() => void) | undefined) => ReactNode;
+}) {
+  return render(useContext(RenderStateRetryContext));
+}
 
 class RenderStateBoundary extends ReactComponent<
   RenderStateBoundaryProps,
@@ -316,8 +332,13 @@ class RenderStateBoundary extends ReactComponent<
 
   render() {
     if (this.state.error !== undefined) {
+      // Thrown while rendering, so this boundary never reports it.
+      if (this.props.rethrow?.(this.state.error)) {
+        throw this.state.error;
+      }
+
       return (
-        <RenderStateFallback state='Error'>
+        <RenderStateFallback state={this.props.state}>
           {this.props.fallback(this.state.error, this.retry)}
         </RenderStateFallback>
       );
@@ -1003,7 +1024,7 @@ export interface CreateViewMapRenderStatesOptions<
         SharedContext
       > &
       Partial<Record<RenderStateName, unknown>>;
-  };
+  } & ErrorStateOptions<NoInfer<RenderStates>>;
 }
 
 /**
@@ -1755,6 +1776,10 @@ function defineResourceLayoutImpl<
   const useLayoutContext =
     (options as { useLayoutContext?: () => unknown }).useLayoutContext ??
     useNoLayoutContext;
+  const { errorStates, rethrow } = layout as {
+    errorStates?: Record<string, string | undefined>;
+    rethrow?: (error: unknown) => boolean;
+  };
 
   const inspection = inheritedInspection
     ? undefined
@@ -1891,6 +1916,8 @@ function defineResourceLayoutImpl<
         : layout.render
     ) as Record<string, unknown>;
     const inspectionStore = inheritedInspection?.store ?? inspection!.store;
+    const { resolveErrorState, hasOwnErrorState, isErrorState } =
+      createErrorStateResolver(renderStates, errorStates);
     const layoutId =
       inheritedInspection?.layout ??
       inspectionStore.node({
@@ -2434,9 +2461,11 @@ function defineResourceLayoutImpl<
         </ReferencedRenderStateContext.Provider>
       );
 
-      const ErrorComponent = stateComponents.Error;
-
-      return withErrorState(() => 'default', ErrorComponent, rendered);
+      return withErrorState(
+        () => 'default',
+        resolveErrorState('default'),
+        rendered,
+      );
     }
 
     function createComposition<
@@ -2483,11 +2512,22 @@ function defineResourceLayoutImpl<
     // so the name is read when an error is caught.
     function withErrorState(
       getStateName: () => string,
-      ErrorComponent: (typeof stateComponents)[string] | undefined,
+      errorStateName: string | undefined,
       rendered: JSX.Element,
     ) {
-      return ErrorComponent ? (
+      const ErrorComponent =
+        errorStateName === undefined
+          ? undefined
+          : stateComponents[errorStateName];
+
+      if (errorStateName === undefined || !ErrorComponent) {
+        return rendered;
+      }
+
+      return (
         <RenderStateBoundary
+          state={errorStateName}
+          rethrow={rethrow}
           onCatch={(error, info) =>
             reportRenderError(getStateName(), error, info)
           }
@@ -2506,9 +2546,25 @@ function defineResourceLayoutImpl<
         >
           {rendered}
         </RenderStateBoundary>
-      ) : (
-        rendered
       );
+    }
+
+    /** Covers a plain named state, which `Error` does not cover by itself. */
+    function coverStateComponent(
+      stateName: string,
+      StateComponent: (props: Record<string, unknown>) => JSX.Element,
+    ) {
+      function CoveredStateComponent(props: Record<string, unknown>) {
+        return withErrorState(
+          () => stateName,
+          resolveErrorState(stateName),
+          <StateComponent {...props} />,
+        );
+      }
+
+      return Object.assign(CoveredStateComponent, {
+        displayName: (StateComponent as { displayName?: string }).displayName,
+      });
     }
 
     function createStateComponent(
@@ -2559,8 +2615,11 @@ function defineResourceLayoutImpl<
             fallbackStateName === 'Loading'
               ? undefined
               : stateComponents.Loading;
+          const errorStateName = resolveErrorState(fallbackStateName);
           const ErrorState =
-            fallbackStateName === 'Error' ? undefined : stateComponents.Error;
+            errorStateName === undefined
+              ? undefined
+              : stateComponents[errorStateName];
           const LoadingDefault = defaults.Loading;
           const ErrorComponent: LazyResourceStates['Error'] = ErrorState
             ? ({ error, retry }) => (
@@ -2572,7 +2631,7 @@ function defineResourceLayoutImpl<
 
           return withErrorState(
             () => loadedStateName,
-            ErrorState,
+            errorStateName,
             <LazyBoundary
               loader={loader}
               map={map}
@@ -2640,8 +2699,6 @@ function defineResourceLayoutImpl<
       function DeferredStateComponent(props: Record<string, unknown>) {
         const LoadingComponent =
           fallbackStateName === 'Loading' ? undefined : stateComponents.Loading;
-        const ErrorComponent =
-          fallbackStateName === 'Error' ? undefined : stateComponents.Error;
         const rendered = (
           <Suspense
             fallback={
@@ -2654,7 +2711,11 @@ function defineResourceLayoutImpl<
           </Suspense>
         );
 
-        return withErrorState(() => stateName, ErrorComponent, rendered);
+        return withErrorState(
+          () => stateName,
+          resolveErrorState(fallbackStateName),
+          rendered,
+        );
       }
 
       Object.assign(DeferredStateComponent, {
@@ -2690,28 +2751,27 @@ function defineResourceLayoutImpl<
               ...definition.composables?.(create as never, stateScope.states),
             })
           : undefined;
-      const stateRender =
-        stateName === 'Error'
-          ? (
-              props: Record<string, unknown>,
-              context: Record<string, unknown>,
-            ) => (
-              <RenderStateRetryContext.Consumer>
-                {(retry) =>
-                  markInspectionRoots(
-                    definition.render(props, {
-                      ...context,
-                      retry,
-                    }),
-                    [
-                      activeInspection.layout,
-                      ...(inspectedState ? [inspectedState] : []),
-                    ],
-                  )
-                }
-              </RenderStateRetryContext.Consumer>
-            )
-          : definition.render;
+      const stateRender = isErrorState(stateName)
+        ? (
+            props: Record<string, unknown>,
+            context: Record<string, unknown>,
+          ) => (
+            <ErrorStateContent
+              render={(retry) =>
+                markInspectionRoots(
+                  definition.render(props, {
+                    ...context,
+                    retry,
+                  }),
+                  [
+                    activeInspection.layout,
+                    ...(inspectedState ? [inspectedState] : []),
+                  ],
+                )
+              }
+            />
+          )
+        : definition.render;
       const stateLayout = defineResourceLayoutImpl(
         {
           resources,
@@ -2783,7 +2843,14 @@ function defineResourceLayoutImpl<
         );
       }
 
-      stateComponents[stateName] = createStateComponent(stateName, input);
+      const StateComponent = createStateComponent(stateName, input);
+
+      stateComponents[stateName] =
+        hasOwnErrorState(stateName) &&
+        !isLazyRenderState(input) &&
+        !isDeferredRenderState(input)
+          ? coverStateComponent(stateName, StateComponent)
+          : StateComponent;
     }
 
     const includedComponentDefinitions = Object.fromEntries(

@@ -126,9 +126,9 @@ export interface CreateDefinedResourceLayoutOptions<
    */
   onLazyError?: LazyErrorHandler;
   /**
-   * Called when a layout's `Error` state handles a render failure. Use it to
-   * report failures; it does not change what renders. Lazy failures go to
-   * `onLazyError` instead.
+   * Called when a layout's `Error` state, or a state listed in `errorStates`,
+   * handles a render failure. Use it to report failures; it does not change
+   * what renders. Lazy failures go to `onLazyError` instead.
    */
   onRenderError?: RenderErrorHandler;
 }

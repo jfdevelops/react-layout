@@ -31,6 +31,16 @@ export type OptionalRecord<K extends string, V = unknown> = {
   [key in K]?: V;
 };
 
+/**
+ * Creates an object with no prototype, so keys such as `constructor` are only
+ * present when they are set. Copies the entries of `source` when it is given.
+ */
+export function nullObject<Value>(
+  source?: Readonly<Record<string, Value>>,
+): Record<string, Value> {
+  return Object.assign(Object.create(null), source);
+}
+
 export function pick<T extends object, K extends keyof T>(obj: T, keys: K[]) {
   if (keys.length === 0) {
     return {} as Pick<T, K>;
