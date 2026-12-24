@@ -85,16 +85,19 @@ type CheckedPage<Page, States extends string> =
       ? unknown
       : `The ${StatesNeedingProps<Page, States>} state needs props. Leave it out with the states option and add its slot yourself`;
 
+/** Slots are exact only when every state in the list is known by name. */
+type CheckedStates<States extends readonly string[]> =
+  number extends States['length']
+    ? 'List the states inline or as const'
+    : unknown;
+
 type PageConfigOptions<States extends readonly string[]> = {
   /**
    * The states to use, listed inline or `as const` so that the entry's type has
    * exactly their slots. Defaults to every state of the page that has a slot. A
    * lazy page needs this, because its states are unknown until it loads.
    */
-  states: States &
-    (number extends States['length']
-      ? 'List the states inline or as const'
-      : unknown);
+  states: States & CheckedStates<States>;
 };
 
 /** Builds a resource config entry from a page and its states. */
@@ -108,6 +111,48 @@ export type CreateResourceConfigFromPage = <
     ? [options: PageConfigOptions<States>]
     : [options?: PageConfigOptions<States>]
 ) => PageConfig<States[number]>;
+
+type PresetPageConfigOptions<
+  Preset extends readonly string[],
+  States extends readonly string[],
+> = {
+  /**
+   * The states to use for this page. A list replaces the preset states. A
+   * function receives them and returns the list to use, such as
+   * `(current) => [...current, 'Detail']`.
+   */
+  states: (States | ((current: Preset) => States)) & CheckedStates<States>;
+};
+
+/** `never` stands for a call that does not pass its own states. */
+type SelectedStates<
+  Preset extends readonly string[],
+  States extends readonly string[],
+> = [States] extends [never] ? Preset[number] : States[number];
+
+type PageWithStates<Page, States extends string> = [
+  Exclude<States, keyof Page>,
+] extends [never]
+  ? CheckedPage<Page, States>
+  : `The page has no ${Exclude<States, keyof Page>} state. Choose its states with the states option`;
+
+/** Builds a resource config entry from a page and a preset list of states. */
+export type CreateResourceConfigFromPreset<
+  Preset extends readonly PageConfigStateName[],
+> = <
+  const Page extends ComponentType<any> | { Root: ComponentType<any> },
+  const States extends readonly PageConfigStates<Page>[] = never,
+>(
+  page: Page & PageWithStates<Page, SelectedStates<Preset, States>>,
+  options?: PresetPageConfigOptions<Preset, States>,
+) => PageConfig<SelectedStates<Preset, States>>;
+
+/** Presets the states that several pages share. */
+export type CreateResourceConfigForStates = <
+  const Preset extends readonly PageConfigStateName[],
+>(
+  states: Preset & CheckedStates<Preset>,
+) => CreateResourceConfigFromPreset<Preset>;
 
 function createResourceConfigFromPageImpl(
   page: ComponentType | { Root: ComponentType },
@@ -184,3 +229,23 @@ function createResourceConfigFromPageImpl(
 
 export const createResourceConfigFromPage =
   createResourceConfigFromPageImpl as unknown as CreateResourceConfigFromPage;
+
+function createResourceConfigForStatesImpl(preset: readonly string[]) {
+  return (
+    page: ComponentType | { Root: ComponentType },
+    options?: {
+      states:
+        | readonly string[]
+        | ((current: readonly string[]) => readonly string[]);
+    },
+  ) => {
+    const states = options?.states ?? preset;
+
+    return createResourceConfigFromPageImpl(page, {
+      states: typeof states === 'function' ? states(preset) : states,
+    });
+  };
+}
+
+export const createResourceConfigForStates =
+  createResourceConfigForStatesImpl as unknown as CreateResourceConfigForStates;

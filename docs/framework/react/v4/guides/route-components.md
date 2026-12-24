@@ -176,9 +176,70 @@ export const lazyUsers = createResourceConfig.fromPage(LazyUsersPage, {
 ```
 
 - A lazy page's states are unknown until it loads, so `states` is required for one. TypeScript accepts only states the page has. List them inline, or add `as const` when you store the list in a variable, so the entry's type has exactly their slots.
-- `states` also limits which states an ordinary page uses. Listing `DetailLoading` without `Detail` throws a `LayoutConfigurationError`, because a branch needs its own `component`.
+- `states` also limits which states an ordinary page uses. `component` is always filled from the default state, so do not list it. Listing `DetailLoading` without `Detail` throws a `LayoutConfigurationError`, because a branch needs its own `component`.
 - Slots hold elements that take no props. If a state needs a prop, such as an `Error` state that requires `error`, leave it out of `states` and add its slot yourself. If the page itself needs a prop, write its entry by hand. To add sub-resources or replace a slot, spread the entry into an object.
 - A state in a slot is not rendered as a fallback, so it receives no `error` or `retry`. Use your router's own way to try again there.
+
+### Share states between pages
+
+`createResourceConfig.forStates(states)` returns a function that works like `fromPage` with those states already chosen. Use it when several pages repeat the same `states` list. Added in 4.9.0.
+
+```tsx example=v4/guides/config-for-states.tsx
+import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
+
+const { defineResourceLayout } = createDefinedResourceLayout({
+  resources: ['users', 'groups', 'reports'],
+});
+
+const { createResourceConfig, createResourceLayout } = defineResourceLayout({
+  render: {
+    default: () => <p>All items</p>,
+    Loading: () => <p>Loading the items…</p>,
+    NotFound: () => <p>No items found</p>,
+    Detail: () => <p>One item</p>,
+    DetailLoading: () => <p>Loading the item…</p>,
+  },
+});
+
+const UsersPage = createResourceLayout({
+  resource: 'users',
+});
+
+const GroupsPage = createResourceLayout({
+  resource: 'groups',
+});
+
+const ReportsPage = createResourceLayout({
+  resource: 'reports',
+});
+
+const fromPage = createResourceConfig.forStates(['Loading', 'NotFound']);
+
+export const config = createResourceConfig({
+  // Uses the preset states.
+  users: fromPage(UsersPage),
+  // Adds to the preset states.
+  groups: fromPage(GroupsPage, {
+    states: (current) => [...current, 'Detail', 'DetailLoading'],
+  }),
+  // Replaces the preset states.
+  reports: fromPage(ReportsPage, {
+    states: ['Loading'],
+  }),
+});
+```
+
+Each call can pass its own `states`:
+
+| `states` | States used |
+| --- | --- |
+| omitted | the preset states |
+| a list | only the states in the list |
+| a function | the list it returns; it receives the preset states |
+
+- Every state used must exist on the page. If a page lacks a preset state, pass a list without it.
+- A lazy page uses the preset states too, so it does not need its own `states`.
+- Write each list inline or `as const`, so the entry's type has exactly those slots.
 
 ## Look components up
 

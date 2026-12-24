@@ -240,3 +240,105 @@ it('rejects a page that needs props, lazy or not', () => {
   expect(() => render(eager.component)).toThrow('accountId');
   expect(Object.keys(lazy)).toEqual(['component']);
 });
+
+it('uses preset states for several pages', () => {
+  const fromPane = createResourceConfig.forStates(['Loading']);
+  const config = createResourceConfig({
+    plugins: fromPane(Plugins),
+    theme: fromPane(Theme),
+  });
+
+  expect(Object.keys(config.config.plugins)).toEqual([
+    'component',
+    'pendingComponent',
+  ]);
+  expect(textOf(config.config.plugins.pendingComponent)).toBe(
+    'Loading plugins',
+  );
+  expect(textOf(config.config.theme.pendingComponent)).toBe('Loading theme');
+  expectTypeOf<keyof typeof config.config.plugins>().toEqualTypeOf<
+    'component' | 'pendingComponent'
+  >();
+});
+
+it('replaces preset states with a list', () => {
+  const fromPane = createResourceConfig.forStates(['Loading', 'Error']);
+  const plugins = fromPane(Plugins, {
+    states: ['New'],
+  });
+  const theme = fromPane(Theme, {
+    states: [],
+  });
+
+  expect(Object.keys(plugins)).toEqual(['component', 'new']);
+  expectTypeOf<keyof typeof plugins>().toEqualTypeOf<'component' | 'new'>();
+  expect(Object.keys(theme)).toEqual(['component']);
+  expectTypeOf<keyof typeof theme>().toEqualTypeOf<'component'>();
+});
+
+it('extends preset states with a function', () => {
+  const fromPane = createResourceConfig.forStates(['Loading', 'Error']);
+  const plugins = fromPane(Plugins, {
+    states: (current) => {
+      expectTypeOf(current).toEqualTypeOf<readonly ['Loading', 'Error']>();
+
+      return [...current, 'Detail', 'DetailLoading'];
+    },
+  });
+
+  expect(Object.keys(plugins)).toEqual([
+    'component',
+    'pendingComponent',
+    'errorComponent',
+    'detail',
+  ]);
+  expectTypeOf<keyof typeof plugins>().toEqualTypeOf<
+    'component' | 'pendingComponent' | 'errorComponent' | 'detail'
+  >();
+  expectTypeOf<keyof typeof plugins.detail>().toEqualTypeOf<
+    'component' | 'pendingComponent'
+  >();
+
+  // One call does not change the preset for the next.
+  expect(Object.keys(fromPane(Plugins))).toEqual([
+    'component',
+    'pendingComponent',
+    'errorComponent',
+  ]);
+});
+
+it('refuses states that the page does not have', () => {
+  const fromPane = createResourceConfig.forStates(['Loading', 'Error']);
+
+  expect(() => {
+    // @ts-expect-error Theme has no Error state.
+    fromPane(Theme);
+  }).toThrow('The page has no "Error" state.');
+  expect(() => {
+    fromPane(Theme, {
+      // @ts-expect-error Theme has no Detail state.
+      states: () => ['Detail'],
+    });
+  }).toThrow('The page has no "Detail" state.');
+
+  // @ts-expect-error Sidebar has no slot.
+  createResourceConfig.forStates(['Sidebar']);
+  // @ts-expect-error A list of unknown length cannot give exact slots.
+  createResourceConfig.forStates([] as 'Loading'[]);
+  fromPane(Plugins, {
+    // @ts-expect-error A list of unknown length cannot give exact slots.
+    states: () => [] as 'Loading'[],
+  });
+});
+
+it('uses preset states for a lazy page', () => {
+  const LazyPlugins = defineResourceLayout.lazy({
+    resource: 'plugins',
+    load: async () => ({
+      Plugins,
+    }),
+  });
+  const plugins = createResourceConfig.forStates(['Loading'])(LazyPlugins);
+
+  expect(Object.keys(plugins)).toEqual(['component', 'pendingComponent']);
+});
