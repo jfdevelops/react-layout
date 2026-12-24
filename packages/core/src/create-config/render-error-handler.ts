@@ -8,7 +8,7 @@ export type RenderErrorInfo = {
   componentStack: string | undefined;
 };
 
-/** Receives each render failure that a layout's `Error` state handles. */
+/** Receives each render failure that a layout's error state handles. */
 export type RenderErrorHandler = (
   error: ResourceRenderError,
   info: RenderErrorInfo,
@@ -17,7 +17,7 @@ export type RenderErrorHandler = (
 /** Internal factory handler propagated to layouts without publishing metadata. */
 export const renderErrorHandlerSymbol = Symbol('renderErrorHandler');
 
-/** Runs a handler without letting its own failure replace the `Error` state. */
+/** Runs a handler without letting its own failure replace the error state. */
 export function callRenderErrorHandler(
   handler: RenderErrorHandler,
   error: ResourceRenderError,

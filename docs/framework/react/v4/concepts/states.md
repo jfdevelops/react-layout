@@ -139,7 +139,7 @@ export const ReportsPage = createResourceLayout({
 });
 ```
 
-The boundary covers the default state and states created with `defer` or `lazy`. A failure inside a plain named state such as `<ReportsPage.Loading />` is not caught by the layout's `Error` state, so wrap those in your own error boundary if they can fail. Without an `Error` state, a render error propagates to the nearest boundary in your application.
+The boundary covers the default state and states created with `defer` or `lazy`. A failure inside a plain named state such as `<ReportsPage.Loading />` is not caught by the layout's `Error` state. To cover one, list it in `errorStates`, which [gives it an error state](../guides/render-states.md#give-a-group-of-states-its-own-error-state). Without an error state, a render error propagates to the nearest boundary in your application.
 
 ## Next steps
 

@@ -50,6 +50,7 @@ export type {
   ComponentTypes,
   CreateResourceConfigForResource,
   CreateResourceConfigFn,
+  ErrorStateOptions,
   CreateResourceMap,
   CreateResourceMapFn,
   CreateGetComponentForPath,

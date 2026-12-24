@@ -118,7 +118,7 @@ A created state also has `as`, `createRenderState`, `options`, `props` and `asCo
 
 ## Handle render errors
 
-When the layout declares an `Error` state, the default state renders inside an error boundary. A failure while it renders shows the `Error` state, which receives an `error` and a `retry` function. Declare `error` in the state's `props.custom` to type it. `retry` is in the render context and renders the page again.
+When the layout declares an `Error` state, the default state and deferred and lazy states render inside an error boundary. A failure while one of them renders shows the `Error` state, which receives an `error` and a `retry` function. Declare `error` in the state's `props.custom` to type it. `retry` is in the render context and renders the page again.
 
 ```tsx example=v4/guides/error-state.tsx
 import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
@@ -162,11 +162,63 @@ export const ReportsPage = createResourceLayout({
 });
 ```
 
-For a render failure, `error` is a `ResourceRenderError` and the original error is its `cause`. Failures inside other named states, such as `Loading`, are not caught by the `Error` state. See [Render states](../concepts/states.md#errors).
+For a render failure, `error` is a `ResourceRenderError` and the original error is its `cause`. The `Error` state does not catch failures inside a plain named state, such as `Loading`. To cover one, or to choose a different error state, list it in `errorStates`, as the next section shows. See [Render states](../concepts/states.md#errors).
+
+### Give a group of states its own error state
+
+`errorStates` names the state to show when another state fails to render. Its keys are the states that can fail, and its values are the states that replace them. Both must be states of the same layout, and a value cannot be `default` or the state's own name. Added in 4.8.0.
+
+```tsx example=v4/guides/error-states.tsx
+import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
+
+// Stands in for the not-found signal your router throws.
+class NotFoundSignal extends Error {}
+
+const { defineResourceLayout } = createDefinedResourceLayout({
+  resources: ['reports'],
+});
+
+const { createResourceLayout } = defineResourceLayout({
+  render: {
+    default: () => <p>All reports</p>,
+    Error: () => <p role='alert'>The reports failed.</p>,
+    Detail: () => <p>One report</p>,
+    DetailLoading: () => <p>Loading the report…</p>,
+    DetailError: (_props, { retry }) => (
+      <div role='alert'>
+        <p>The report failed.</p>
+        <button type='button' onClick={retry}>
+          Try again
+        </button>
+      </div>
+    ),
+  },
+  // A failure in one of these states shows DetailError.
+  errorStates: {
+    Detail: 'DetailError',
+    DetailLoading: 'DetailError',
+  },
+  // The router handles its own signals.
+  rethrow: (error) => error instanceof NotFoundSignal,
+});
+
+export const ReportsPage = createResourceLayout({
+  resource: 'reports',
+});
+```
+
+- A listed state shows its own error state instead of `Error`. Any state can be a key, including `default`, deferred and lazy states.
+- For a lazy state, the listed state also shows when its code fails to load. That failure goes to `onLazyError`, not `onRenderError`.
+- The error state receives the same `error` prop and `retry` function as `Error`.
+- An error state can have an error state of its own. A chain that leads back to itself throws a `LayoutConfigurationError` when you create a page.
+
+Some routers throw a value during render to redirect or to show a not-found page. An error boundary catches that value like any other, so the router never sees it. Return `true` for it from `rethrow`, and it continues to the nearest boundary outside the layout without being reported to `onRenderError`. `rethrow` also applies to failures the `Error` state covers. It is not called for a load failure that a lazy state's own error state or lazy `Error` default handles.
+
+> **Note:** An error state stays on screen until `retry` runs or the component remounts. If a route parameter changes without remounting the page, give the page a `key` made from that parameter.
 
 ### Report render errors
 
-When an `Error` state handles a failure, the error does not reach your app's own error boundary. Pass `onRenderError` to `createDefinedResourceLayout` to send those failures to your error reporting.
+When an `Error` state, or a state listed in `errorStates`, handles a failure, the error does not reach your app's own error boundary. Pass `onRenderError` to `createDefinedResourceLayout` to send those failures to your error reporting.
 
 ```tsx example=v4/guides/render-error-reporting.tsx
 import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
@@ -198,11 +250,11 @@ export const ReportsPage = createResourceLayout({
 });
 ```
 
-- It runs each time an `Error` state handles a render failure, including one that happens again after `retry`.
+- It runs each time one of these states handles a render failure, including one that happens again after `retry`.
 - `error` is a `ResourceRenderError` with the `resource`, the `state` and the original error as its `cause`.
 - `componentStack` is React's component stack, or `undefined` when React does not provide one.
 - It does not change what your users see. If it throws, the library logs what it threw with `console.error`.
-- Errors that no `Error` state handles still go to your app's error boundary, so report those there.
+- Errors that no state handles, and values passed on by `rethrow`, still go to your app's error boundary, so report those there.
 - Lazy load failures go to [`onLazyError`](./lazy-loading.md#report-lazy-errors) instead.
 
 > **Note:** On React 19, the `onCaughtError` option of `createRoot` receives every error that any error boundary catches, including these. If you already report errors there, you do not need `onRenderError`, and using both reports the same failure twice.
