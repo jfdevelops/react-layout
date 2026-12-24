@@ -9,6 +9,7 @@ Routers usually want a component for each route and each route state: the page, 
 In this guide you will:
 
 - build a resource config and split it into fragments
+- fill an entry from a page's states
 - look components up by resource or by path
 - create a getter for a path pattern
 - narrow a route parameter
@@ -110,6 +111,74 @@ export const config = createResourceConfig({
   ...groupsConfig,
 });
 ```
+
+## Fill an entry from a page
+
+`createResourceConfig.fromPage(page)` builds an entry from the states a page has, so you do not list each slot. The entry's type has only those slots. Added in 4.8.0.
+
+| State | Slot |
+| --- | --- |
+| the default state | `component` |
+| `Loading` | `pendingComponent` |
+| `Error` | `errorComponent` |
+| `NotFound` | `notFoundComponent` |
+| `Detail`, `DetailLoading`, `DetailError`, `DetailNotFound` | the same slots under `detail` |
+| `New`, `NewLoading`, `NewError`, `NewNotFound` | the same slots under `new` |
+
+Other states have no slot and are ignored.
+
+```tsx example=v4/guides/config-from-page.tsx
+import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
+
+const { defineResourceLayout } = createDefinedResourceLayout({
+  resources: ['users', 'groups'],
+});
+
+const { createResourceConfig, createResourceLayout } = defineResourceLayout({
+  render: {
+    default: () => <p>Users</p>,
+    Loading: () => <p>Loading users…</p>,
+    Detail: () => <p>One user</p>,
+    DetailNotFound: () => <p>No such user</p>,
+  },
+});
+
+const UsersPage = createResourceLayout({
+  resource: 'users',
+});
+
+const GroupsPage = defineResourceLayout({
+  render: {
+    default: () => <p>Groups</p>,
+  },
+}).createResourceLayout({
+  resource: 'groups',
+});
+
+export const config = createResourceConfig({
+  // component, pendingComponent, detail.component and detail.notFoundComponent
+  users: createResourceConfig.fromPage(UsersPage),
+  // component only: this page has no other states
+  groups: createResourceConfig.fromPage(GroupsPage),
+});
+
+const LazyUsersPage = defineResourceLayout.lazy({
+  resource: 'users',
+  load: async () => ({
+    UsersPage,
+  }),
+});
+
+// A lazy page needs its states listed.
+export const lazyUsers = createResourceConfig.fromPage(LazyUsersPage, {
+  states: ['Loading', 'Detail', 'DetailNotFound'],
+});
+```
+
+- A lazy page's states are unknown until it loads, so `states` is required for one. TypeScript accepts only states the page has. List them inline, or add `as const` when you store the list in a variable, so the entry's type has exactly their slots.
+- `states` also limits which states an ordinary page uses. Listing `DetailLoading` without `Detail` throws a `LayoutConfigurationError`, because a branch needs its own `component`.
+- Slots hold elements that take no props. If a state needs a prop, such as an `Error` state that requires `error`, leave it out of `states` and add its slot yourself. If the page itself needs a prop, write its entry by hand. To add sub-resources or replace a slot, spread the entry into an object.
+- A state in a slot is not rendered as a fallback, so it receives no `error` or `retry`. Use your router's own way to try again there.
 
 ## Look components up
 
