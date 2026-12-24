@@ -20,6 +20,10 @@ export type {
 } from '../lazy/types';
 export type { LazyResourceLoadHooks } from '../lazy/create-lazy-loader';
 
+/** Marks a lazy page, whose states are unknown until its module loads. */
+export const lazyResourceLayoutSymbol: unique symbol =
+  Symbol('lazyResourceLayout');
+
 type DefinedLayoutComponent = ComponentType<any> & {
   readonly [definedResourceLayoutComponentSymbol]: true;
 };
@@ -145,7 +149,9 @@ export function createLazyResourceLayout<
 
     return LazyMember;
   }
-  const Component = createMember();
+  const Component = Object.assign(createMember(), {
+    [lazyResourceLayoutSymbol]: true,
+  });
   const reservedStatics = new Set<PropertyKey>([
     'makeComposable',
     'props',

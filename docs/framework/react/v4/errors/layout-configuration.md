@@ -28,6 +28,7 @@ order: 10
 - A scoped component has an entry outside its resources, two entries whose capitalized names collide, a reserved name, or both `render` and `lazy`. Rendering `context.Root` or an entry outside the component also throws.
 - A naming convention has non-object part values or an invalid configuration.
 - `errorStates` names a state the layout does not have, uses `default` as an error state, or forms a chain that leads back to itself. This is thrown when a page is created.
+- `createResourceConfig.fromPage` receives a lazy page without `states`, a state that has no slot, or a state that an ordinary page does not have. A state that a lazy page does not have throws a `LazyResourceStateNotFoundError` when its slot renders.
 - A hosted surface is created without a valid `hostedBy`, or names a host surface that is not registered.
 - `createReusable` receives an unknown option key, an unsupported `overlap` policy, a reserved option, or an ambiguous collision with no `overlap` policy.
 - `createResourceLinks` receives an entry that is not an object, a missing or non-string `label`, or an `href` or `hash` that is neither a string nor a function. `createResourceMap` receives an unknown resource.
