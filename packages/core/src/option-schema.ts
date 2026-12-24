@@ -4,6 +4,7 @@ import {
   type PropDefinition,
   type StandardSchemaV1,
 } from '@jfdevelops/react-layout-validator';
+import { nullObject } from './utils';
 
 export type OptionSchema = StandardSchemaV1<object, object>;
 
@@ -27,7 +28,7 @@ export function schemaOptionDefinitions(
   schema: OptionSchema,
   keys: Iterable<string> = [],
 ) {
-  const definitions = Object.create(null) as Record<string, PropDefinition>;
+  const definitions = nullObject<PropDefinition>();
   function field(key: string) {
     return (definitions[key] ??= {
       '~standard': {

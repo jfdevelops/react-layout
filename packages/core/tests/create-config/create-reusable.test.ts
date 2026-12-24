@@ -250,3 +250,48 @@ describe('createReusable', () => {
     ).toThrow();
   });
 });
+
+it.each(['include', 'select'] as const)(
+  'accepts an option named like an inherited property through %s',
+  (source) => {
+    const { createReusable } = createDefinedResourceLayout({
+      resources: ['users'],
+      options: {
+        constructor: z.string(),
+      },
+    });
+    const options = {
+      options: {
+        constructor: true,
+      },
+    };
+    const read = createReusable({
+      ...(source === 'include'
+        ? {
+            props: {
+              include: options,
+            },
+          }
+        : {
+            select: options,
+          }),
+      fn: (props: unknown) => props,
+    } as never) as unknown as (props: object) => object;
+
+    expect(
+      Object.entries(
+        read(
+          source === 'include'
+            ? {
+                constructor: 'hello',
+              }
+            : {
+                options: {
+                  constructor: 'hello',
+                },
+              },
+        ),
+      ),
+    ).toEqual([['constructor', 'hello']]);
+  },
+);

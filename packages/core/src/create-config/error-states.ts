@@ -1,4 +1,5 @@
 import { LayoutConfigurationError } from '../errors';
+import { nullObject } from '../utils';
 import { isDeferredRenderState, isLazyRenderState } from './render-state';
 
 /** Decides which render failures belong to the layout's error states. */
@@ -26,14 +27,16 @@ export type ErrorStateOptions<States> = {
 /** Validates `errorStates` and resolves the state that covers a failing one. */
 export function createErrorStateResolver(
   renderStates: Record<string, unknown>,
-  errorStates: Record<string, string | undefined> = {},
+  listed?: Record<string, string | undefined>,
 ) {
+  const errorStates = nullObject(listed);
+
   function hasState(state: string) {
     return Object.hasOwn(renderStates, state);
   }
 
   function resolveErrorState(state: string) {
-    if (Object.hasOwn(errorStates, state) && errorStates[state]) {
+    if (errorStates[state]) {
       return errorStates[state];
     }
 

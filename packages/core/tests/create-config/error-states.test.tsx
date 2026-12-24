@@ -169,6 +169,22 @@ it('leaves states that are not listed uncovered', () => {
   expect(() => render(<Plugins.Detail />)).toThrow('broken');
 });
 
+it('does not treat a state named like an inherited property as listed', () => {
+  const { createResourceLayout } = factory.defineResourceLayout({
+    render: {
+      default: () => <p>List</p>,
+      Error: () => <p>List failed</p>,
+      constructor: fail,
+    },
+  });
+  const Plugins = createResourceLayout({
+    resource: 'plugins',
+  });
+  const State = Plugins.constructor as unknown as () => ReactNode;
+
+  expect(() => render(<State />)).toThrow('broken');
+});
+
 it('covers the default, deferred and lazy states with the listed state', async () => {
   const { createResourceLayout } = factory.defineResourceLayout({
     render: {

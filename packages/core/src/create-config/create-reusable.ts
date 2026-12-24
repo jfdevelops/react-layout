@@ -15,6 +15,7 @@ import {
 } from '../option-schema';
 import type { CreateReusable, ReusableOverlap } from './reusable-types';
 import { fieldDefinitions } from '../schema-fields';
+import { nullObject } from '../utils';
 import {
   acceptsUndefined,
   objectDefinition,
@@ -74,7 +75,7 @@ function optionPlan(
     selection === true
       ? Object.fromEntries(Object.keys(definitions).map((key) => [key, true]))
       : (selection as RuntimeSelection);
-  const children: Record<string, Plan> = {};
+  const children = nullObject<Plan>();
   for (const [key, value] of Object.entries(entries ?? {})) {
     if (!Object.hasOwn(definitions, key)) {
       throw new LayoutConfigurationError(`Unknown reusable option "${key}".`);
@@ -213,9 +214,7 @@ function mergePlans(
   overlap?: ReusableOverlap,
   path: string[] = [],
 ): ObjectPlan {
-  const children = {
-    ...left.children,
-  };
+  const children = nullObject(left.children);
   for (const [key, other] of Object.entries(right.children)) {
     const current = children[key];
     if (!current) {
@@ -257,9 +256,7 @@ function withoutSharedCallerValues(
   left: ObjectPlan,
   right: ObjectPlan,
 ): ObjectPlan {
-  const children = {
-    ...left.children,
-  };
+  const children = nullObject(left.children);
   for (const [key, other] of Object.entries(right.children)) {
     const current = children[key];
     if (current?.kind === 'object' && other.kind === 'object') {
@@ -288,7 +285,7 @@ function planDefinitions(
   plan: ObjectPlan,
   from: 'props' | 'options',
 ): InPropsObject {
-  const definitions: InPropsObject = {};
+  const definitions: InPropsObject = nullObject();
   for (const [key, value] of Object.entries(plan.children)) {
     if (value.kind === 'value') {
       if (value.from === from && value.definition) {
@@ -326,7 +323,7 @@ function sourceSelection(
   if (selection === true) {
     return callbacksOnly ? {} : true;
   }
-  const source: RuntimeSelection = {};
+  const source: RuntimeSelection = nullObject();
   for (const [key, value] of Object.entries(
     (selection ?? {}) as RuntimeSelection,
   )) {
@@ -346,9 +343,7 @@ function mergeSelections(
   if (left === true || right === true) {
     return true;
   }
-  const merged = {
-    ...left,
-  };
+  const merged: RuntimeSelection = nullObject(left);
   for (const [key, value] of Object.entries(right)) {
     merged[key] = Object.hasOwn(left, key)
       ? mergeSelections(
@@ -387,7 +382,7 @@ function resolvePlan(
   resources: unknown,
   resourceSelections: ResourceSelections,
 ) {
-  const result: Record<string, unknown> = {};
+  const result = nullObject<unknown>();
   for (const [key, node] of Object.entries(plan.children)) {
     if (node.kind === 'object') {
       if (node.whole) {
