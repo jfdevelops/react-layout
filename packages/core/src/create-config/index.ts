@@ -113,7 +113,9 @@ export type {
 export { createGetComponent, createResourceConfig } from './get-component';
 export type { ErrorStateOptions } from './error-states';
 export type {
+  CreateResourceConfigForStates,
   CreateResourceConfigFromPage,
+  CreateResourceConfigFromPreset,
   PageConfig,
   PageConfigStateName,
   PageConfigStates,

@@ -29,7 +29,9 @@ import {
 } from './is-sub-resource-key';
 import { readComponentKeys, readSubResourceKeys } from './component-keys';
 import {
+  createResourceConfigForStates,
   createResourceConfigFromPage,
+  type CreateResourceConfigForStates,
   type CreateResourceConfigFromPage,
 } from './page-config';
 import { collectAllSubResourceKeys, collectConfigResources } from './paths';
@@ -394,6 +396,12 @@ export type CreateResourceConfigFn<
    * and `new` branches.
    */
   fromPage: CreateResourceConfigFromPage;
+  /**
+   * Presets the states that several pages share, and returns a function that
+   * works like `fromPage` with those states. Each call can replace or extend
+   * them with its own `states` option.
+   */
+  forStates: CreateResourceConfigForStates;
 };
 
 type SubResourceParam =
@@ -598,8 +606,8 @@ function createResourceConfigForResource<
 /**
  * Creates a validated resource configuration. Use `.forResource()` to build
  * independently declared, type-safe fragments that can be spread into the
- * complete configuration object, and `.fromPage()` to build an entry from a
- * page's states.
+ * complete configuration object, `.fromPage()` to build an entry from a page's
+ * states, and `.forStates()` to do so for several pages with the same states.
  *
  * @param config - Resource entries to validate and expose through lookup helpers.
  * @returns The original config plus typed component and path lookup helpers.
@@ -616,4 +624,5 @@ function createResourceConfigForResource<
 export const createResourceConfig = Object.assign(createResourceConfigImpl, {
   forResource: createResourceConfigForResource,
   fromPage: createResourceConfigFromPage,
+  forStates: createResourceConfigForStates,
 });
