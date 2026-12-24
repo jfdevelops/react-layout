@@ -1,5 +1,11 @@
 # @jfdevelops/react-layout
 
+## 4.9.0
+
+### Minor Changes
+
+- 73660d4: Add `createResourceConfig.forStates` to build resource config entries for several pages from the same states.
+
 ## 4.8.0
 
 ### Minor Changes
