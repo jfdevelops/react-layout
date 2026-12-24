@@ -47,6 +47,10 @@ import {
 } from './render-state-context';
 import type { OptionalStateChildren } from './render-state';
 import { LazyBoundary } from '../lazy/lazy-boundary';
+import {
+  lazyErrorReporterSymbol,
+  type LazyErrorReporter,
+} from '../lazy/error-reporter';
 import { LazyFallbackPropsContext } from '../lazy/fallback-props';
 import {
   lazyDefaultsSymbol,
@@ -1729,6 +1733,9 @@ function defineResourceLayoutImpl<
           | undefined;
       }
     ).useResolvedContextOptions ?? useNoResolvedContextOptions;
+  const lazyErrorReporter = (
+    options as { [lazyErrorReporterSymbol]?: LazyErrorReporter }
+  )[lazyErrorReporterSymbol];
   const shellId = (options as { shellId?: symbol }).shellId;
   const useLayoutContext =
     (options as { useLayoutContext?: () => unknown }).useLayoutContext ??
@@ -2471,7 +2478,7 @@ function defineResourceLayoutImpl<
           'declares',
         );
         const label = `${layoutContext.resource}:${stateName}`;
-        lazyInspection.setLabel(label);
+        lazyInspection.setLabel(label, String(layoutContext.resource));
         const map = (stateDefinition: AnyRenderStateDefinition) => {
           if (
             validateStateName &&
@@ -3165,6 +3172,7 @@ function defineResourceLayoutImpl<
       store: inheritedInspection?.store ?? inspection!.store,
       parent: inheritedInspection?.layout ?? inspection!.definition,
       defaults: getLazyDefaults,
+      lazyErrorReporter,
       states(resource, props) {
         if (
           typeof layout.render !== 'object' ||
@@ -4776,6 +4784,9 @@ function defineResourceLayoutWithLayoutImpl(
     [lazyDefaultsSymbol]: (
       options as { [lazyDefaultsSymbol]?: () => LazyResourceStates }
     )[lazyDefaultsSymbol],
+    [lazyErrorReporterSymbol]: (
+      options as { [lazyErrorReporterSymbol]?: LazyErrorReporter }
+    )[lazyErrorReporterSymbol],
     resources,
     options: inProps,
     name: options.name,

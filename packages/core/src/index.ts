@@ -271,6 +271,8 @@ export type {
   LazyErrorHandlers,
 } from './lazy/types';
 
+export type { LazyErrorHandler, LazyErrorInfo } from './lazy/error-reporter';
+
 export type { ScopedComponentRenderFn } from './lazy/scoped-content';
 
 export type {

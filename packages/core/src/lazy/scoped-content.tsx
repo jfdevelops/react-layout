@@ -4,6 +4,10 @@ import type { LazyOptions, LazyResourceStates } from './types';
 import { createLazyLoader } from './create-lazy-loader';
 import { LazyBoundary } from './lazy-boundary';
 import { inspectLazy, withLazyHandle } from './inspection';
+import {
+  withLazyErrorReporter,
+  type LazyErrorReporter,
+} from './error-reporter';
 import { LazyResourceModuleShapeError } from '../errors/lazy-resource-error';
 import {
   definedRenderStateSymbol,
@@ -36,6 +40,7 @@ export type LazyEnvironment = {
   store: InspectionStore;
   parent: string;
   defaults: () => LazyResourceStates;
+  lazyErrorReporter?: LazyErrorReporter;
   states?: (
     resource: string,
     props: Record<string, unknown>,
@@ -79,7 +84,11 @@ export function createScopedLazyContent(
   const loader = createLazyLoader({
     load: options.load,
     label,
-    hooks: inspection.hooks,
+    hooks: withLazyErrorReporter(
+      inspection.hooks,
+      environment?.lazyErrorReporter,
+      () => resource,
+    ),
     async select(module) {
       const candidates = Object.values(module).filter(
         (value) =>
