@@ -1,5 +1,17 @@
 # @jfdevelops/react-layout
 
+## 4.8.0
+
+### Minor Changes
+
+- 97fc1d5: Add `createResourceConfig.fromPage` to build a resource config entry from the states a page has.
+- d080484: Add `errorStates` to name the state shown when another state fails to render, and `rethrow` to pass router signals such as redirects through layout error boundaries.
+
+### Patch Changes
+
+- 0c7b7e5: Let `createReusable` select options named like inherited object properties, such as `constructor`, which previously failed with an ambiguous property error.
+- 441dce5: Keep a page reported to its `Shell` when a state rendered inside that page unmounts.
+
 ## 4.7.0
 
 ### Minor Changes
