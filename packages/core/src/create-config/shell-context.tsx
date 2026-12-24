@@ -12,10 +12,13 @@ import { createContext, useContext } from 'react';
  *   created the reporting component. The shell only accepts reports from its
  *   own definition — a page or pane produced by a *different* definition shares
  *   this context but its resource is unrelated, so the shell ignores it.
+ * @param reporter - Identity of the mounted component. A state rendered inside
+ *   a page reports too, and unmounting it must not clear the page's report.
  */
 export type ResourceLayoutShellPublisher = (
   resource: string | undefined,
   ownerId?: symbol,
+  reporter?: object,
 ) => void;
 
 /**

@@ -2273,6 +2273,7 @@ function defineResourceLayoutImpl<
       const referencedState = useContext(ReferencedRenderStateContext);
       const state = referencedState ?? renderStateName;
       const publishResource = useResourceLayoutShellPublisher();
+      const [reporter] = useState(() => ({}));
       const fallbackOptions = useContext(LazyFallbackPropsContext);
       const contextOptions = useResolvedContextOptions();
 
@@ -2284,10 +2285,10 @@ function defineResourceLayoutImpl<
       // leave one painted frame of stale shell chrome mid-navigation. Degrades
       // to a no-op when rendered without a `Shell` (context defaults to null).
       useLayoutEffect(() => {
-        publishResource?.(layoutContext.resource, shellId);
+        publishResource?.(layoutContext.resource, shellId, reporter);
 
-        return () => publishResource?.(undefined, shellId);
-      }, [publishResource, layoutContext.resource]);
+        return () => publishResource?.(undefined, shellId, reporter);
+      }, [publishResource, layoutContext.resource, reporter]);
 
       const validatedProps = validateLayoutProps(props, validationContext);
       const callSiteProps = props as Record<string, unknown>;
@@ -4598,8 +4599,9 @@ function createResourceLayoutShellComponent(
     const [reportedResource, setReportedResource] = useState<
       string | undefined
     >(undefined);
+    const [reports] = useState(() => new Map<object | undefined, string>());
     const publishResource = useCallback<ResourceLayoutShellPublisher>(
-      (resource, ownerId) => {
+      (resource, ownerId, reporter) => {
         // Ignore reports from components that belong to a different
         // `defineResourceLayout` definition — they share this context but their
         // resource is unrelated to this shell.
@@ -4607,9 +4609,16 @@ function createResourceLayoutShellComponent(
           return;
         }
 
-        setReportedResource(resource);
+        reports.delete(reporter);
+
+        if (resource !== undefined) {
+          reports.set(reporter, resource);
+        }
+
+        // The latest page still mounted wins.
+        setReportedResource([...reports.values()].at(-1));
       },
-      [],
+      [reports],
     );
     const resource = resourceProp ?? reportedResource;
 

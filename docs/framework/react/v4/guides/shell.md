@@ -13,6 +13,7 @@ In this guide you will:
 - read the current resource in the shell
 - give the shell props
 - share hooks and data between the shell, pages and descendant components
+- keep a list on screen beside an open item
 - render a shell for content that is not a library page
 
 ## Define and mount a shell
@@ -291,6 +292,58 @@ It differs from `withLayout` in these ways:
 - Lazy defaults from `defineLazyDefaults` apply to lazy content under the shell.
 
 A hosted surface's `defineResourceLayout.withShell` works the same way, and its pages still need `hostedBy`. See [Attach panes and overlays to a resource](./hosted-surfaces.md).
+
+## Keep a list beside its detail
+
+When opening an item should leave the list on screen, make the list the shell and the item its page. The list keeps its scroll position and state while the item loads, fails, changes or closes.
+
+```tsx example=v4/guides/list-and-detail.tsx
+import type { ReactNode } from 'react';
+import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
+
+const { defineResourceLayout } = createDefinedResourceLayout({
+  resources: ['reports'],
+});
+
+const { Shell, createResourceLayout } = defineResourceLayout.withShell({
+  shell: {
+    name: 'ReportList',
+    render: (_props, { children, resources }) => {
+      const isOpen = resources.current !== undefined;
+
+      return (
+        <div data-open={isOpen}>
+          <ul>
+            <li>Sales</li>
+            <li>Traffic</li>
+          </ul>
+          {children}
+        </div>
+      );
+    },
+  },
+  render: {
+    default: () => <article>One report</article>,
+    Loading: () => <p>Loading the report…</p>,
+    Error: () => <p role='alert'>The report failed.</p>,
+    NotFound: () => <p>That report does not exist.</p>,
+  },
+});
+
+export const ReportPage = createResourceLayout({
+  resource: 'reports',
+});
+
+// The parent route renders the list around its outlet.
+export function ReportsRoute({ outlet }: { outlet: ReactNode }) {
+  return <Shell>{outlet}</Shell>;
+}
+```
+
+The child route renders `ReportPage` and its states. Every state reports its resource, so `resources.current` is set while an item is open, including while it loads or is not found, and is `undefined` when none is open.
+
+- Render `children` in every branch of the shell. If an empty list returns early without them, a not-found message for the open item never appears.
+- The resource is reported once a state has mounted, so `resources.current` is `undefined` in server-rendered HTML, and while a lazy page or state shows a fallback that is not one of the layout's states, unless a mounted page around it already reports the resource. Pass `resource` to `Shell` when the route already knows an item is open.
 
 ## What to know
 
