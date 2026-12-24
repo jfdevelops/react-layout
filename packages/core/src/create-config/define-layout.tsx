@@ -51,6 +51,12 @@ import {
   lazyErrorReporterSymbol,
   type LazyErrorReporter,
 } from '../lazy/error-reporter';
+import {
+  callRenderErrorHandler,
+  renderErrorHandlerSymbol,
+  type RenderErrorHandler,
+} from './render-error-handler';
+import { isLazyResourceError } from '../errors/lazy-resource-error';
 import { LazyFallbackPropsContext } from '../lazy/fallback-props';
 import {
   lazyDefaultsSymbol,
@@ -84,6 +90,7 @@ import {
 } from './inspection';
 import {
   Component as ReactComponent,
+  type ErrorInfo,
   lazy,
   createContext,
   type JSX,
@@ -276,6 +283,7 @@ type RenderStateBoundaryProps = {
   children: ReactNode;
   fallback: (error: unknown, retry: () => void) => ReactNode;
   onRetry?: () => void;
+  onCatch: (error: unknown, info: ErrorInfo) => void;
 };
 
 const RenderStateRetryContext = createContext<(() => void) | undefined>(
@@ -292,6 +300,10 @@ class RenderStateBoundary extends ReactComponent<
     return {
       error,
     };
+  }
+
+  componentDidCatch(error: unknown, info: ErrorInfo) {
+    this.props.onCatch(error, info);
   }
 
   retry = () => {
@@ -1736,6 +1748,9 @@ function defineResourceLayoutImpl<
   const lazyErrorReporter = (
     options as { [lazyErrorReporterSymbol]?: LazyErrorReporter }
   )[lazyErrorReporterSymbol];
+  const onRenderError = (
+    options as { [renderErrorHandlerSymbol]?: RenderErrorHandler }
+  )[renderErrorHandlerSymbol];
   const shellId = (options as { shellId?: symbol }).shellId;
   const useLayoutContext =
     (options as { useLayoutContext?: () => unknown }).useLayoutContext ??
@@ -2422,6 +2437,7 @@ function defineResourceLayoutImpl<
 
       return ErrorComponent ? (
         <RenderStateBoundary
+          onCatch={(error, info) => reportRenderError('default', error, info)}
           fallback={(error, retry) => (
             <RenderStateRetryContext.Provider value={retry}>
               <ErrorComponent
@@ -2455,6 +2471,31 @@ function defineResourceLayoutImpl<
           compositionOptions,
         ) as MakeComposable<Composables, LayoutName>,
       };
+    }
+
+    function reportRenderError(
+      stateName: string,
+      error: unknown,
+      info: ErrorInfo,
+    ) {
+      // Lazy failures are reported by the loader, even when nothing renders.
+      if (!onRenderError || isLazyResourceError(error)) {
+        return;
+      }
+
+      callRenderErrorHandler(
+        onRenderError,
+        error instanceof ResourceRenderError
+          ? error
+          : new ResourceRenderError(
+              String(layoutContext.resource),
+              stateName,
+              error,
+            ),
+        {
+          componentStack: info.componentStack ?? undefined,
+        },
+      );
     }
 
     function createStateComponent(
@@ -2597,6 +2638,7 @@ function defineResourceLayoutImpl<
 
         return ErrorComponent ? (
           <RenderStateBoundary
+            onCatch={(error, info) => reportRenderError(stateName, error, info)}
             fallback={(error, retry) => (
               <RenderStateRetryContext.Provider value={retry}>
                 <ErrorComponent
@@ -4787,6 +4829,9 @@ function defineResourceLayoutWithLayoutImpl(
     [lazyErrorReporterSymbol]: (
       options as { [lazyErrorReporterSymbol]?: LazyErrorReporter }
     )[lazyErrorReporterSymbol],
+    [renderErrorHandlerSymbol]: (
+      options as { [renderErrorHandlerSymbol]?: RenderErrorHandler }
+    )[renderErrorHandlerSymbol],
     resources,
     options: inProps,
     name: options.name,

@@ -28,6 +28,10 @@ import {
   withLazyErrorReporter,
   type LazyErrorHandler,
 } from '../lazy/error-reporter';
+import {
+  renderErrorHandlerSymbol,
+  type RenderErrorHandler,
+} from './render-error-handler';
 import type { LazyResourceError } from '../errors/lazy-resource-error';
 import {
   getLayoutDebug,
@@ -121,6 +125,12 @@ export interface CreateDefinedResourceLayoutOptions<
    * renders.
    */
   onLazyError?: LazyErrorHandler;
+  /**
+   * Called when a layout's `Error` state handles a render failure. Use it to
+   * report failures; it does not change what renders. Lazy failures go to
+   * `onLazyError` instead.
+   */
+  onRenderError?: RenderErrorHandler;
 }
 
 /** The flat layout definition accepted after shared configuration is bound. */
@@ -704,6 +714,7 @@ export function createDefinedResourceLayout<
     const definition = define({
       [lazyDefaultsSymbol]: () => lazyDefaults,
       [lazyErrorReporterSymbol]: lazyErrorReporter,
+      [renderErrorHandlerSymbol]: configuration.onRenderError,
       [layoutDebug]: getLayoutDebug(layout) ?? getLayoutDebug(configuration),
       options,
       name: layout.name ?? configuration.name,

@@ -25,4 +25,5 @@ order: 190
 
 - [Render states](../concepts/states.md#errors)
 - [Add render states](../guides/render-states.md#handle-render-errors)
+- [Report render errors](../guides/render-states.md#report-render-errors)
 - [Troubleshooting](../guides/troubleshooting.md)

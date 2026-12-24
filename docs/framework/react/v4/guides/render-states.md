@@ -164,6 +164,49 @@ export const ReportsPage = createResourceLayout({
 
 For a render failure, `error` is a `ResourceRenderError` and the original error is its `cause`. Failures inside other named states, such as `Loading`, are not caught by the `Error` state. See [Render states](../concepts/states.md#errors).
 
+### Report render errors
+
+When an `Error` state handles a failure, the error does not reach your app's own error boundary. Pass `onRenderError` to `createDefinedResourceLayout` to send those failures to your error reporting.
+
+```tsx example=v4/guides/render-error-reporting.tsx
+import { createDefinedResourceLayout } from '@jfdevelops/react-layout';
+
+const { defineResourceLayout } = createDefinedResourceLayout({
+  resources: ['reports'],
+  onRenderError: (error, { componentStack }) => {
+    navigator.sendBeacon(
+      '/api/errors',
+      JSON.stringify({
+        resource: error.resource,
+        state: error.state,
+        cause: String(error.cause),
+        componentStack,
+      }),
+    );
+  },
+});
+
+const { createResourceLayout } = defineResourceLayout({
+  render: {
+    default: () => <h1>Reports</h1>,
+    Error: () => <p role='alert'>The report could not be shown.</p>,
+  },
+});
+
+export const ReportsPage = createResourceLayout({
+  resource: 'reports',
+});
+```
+
+- It runs each time an `Error` state handles a render failure, including one that happens again after `retry`.
+- `error` is a `ResourceRenderError` with the `resource`, the `state` and the original error as its `cause`.
+- `componentStack` is React's component stack, or `undefined` when React does not provide one.
+- It does not change what your users see. If it throws, the library logs what it threw with `console.error`.
+- Errors that no `Error` state handles still go to your app's error boundary, so report those there.
+- Lazy load failures go to [`onLazyError`](./lazy-loading.md#report-lazy-errors) instead.
+
+> **Note:** On React 19, the `onCaughtError` option of `createRoot` receives every error that any error boundary catches, including these. If you already report errors there, you do not need `onRenderError`, and using both reports the same failure twice.
+
 ## Use one state inside another
 
 A created state is also a composable. Call `asComposable` to choose which props it inherits from the state that contains it.
