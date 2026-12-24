@@ -1,5 +1,16 @@
 # @jfdevelops/react-layout
 
+## 4.7.0
+
+### Minor Changes
+
+- b3729b9: Add an `onLazyError` option to `createDefinedResourceLayout` that is called once for each failed lazy load, so apps can report failures that an `Error` component handles.
+- 781820d: Add an `onRenderError` option to `createDefinedResourceLayout` that is called when a layout's `Error` state handles a render failure, so apps can report errors that never reach their own error boundary.
+
+### Patch Changes
+
+- bdec3ac: Show a layout's `Error` state when the content of a `createRenderState.lazy` state fails to render, matching default and deferred states.
+
 ## 4.6.0
 
 ### Minor Changes
